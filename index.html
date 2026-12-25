@@ -219,6 +219,33 @@
   input[type=date] {
     min-height: 42px;
   }
+  .date_wrap {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .date_wrap input[type=date] {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 9px 12px;
+  }
+  .date_wrap input[type=date]:focus {
+    box-shadow: none;
+    background: transparent;
+  }
+  .date_wrap:focus-within {
+    background: #fff;
+    border-color: var(--main);
+    box-shadow: 0 0 0 3px rgba(31, 71, 62, 0.12);
+  }
   select:focus, input[type=text]:focus, input[type=search]:focus, input[type=date]:focus, textarea:focus {
     outline: none;
     background: #fff;
@@ -1408,7 +1435,7 @@
   function render_plan() {
     const cards = DAY_NAMES.map((_, d) => render_day(d)).join('');
     const start = '<div class="card"><div class="field"><span>今週の土曜日（買い物の日）</span>'
-      + `<input type="date" data-act="start" value="${state.start_date}"></div></div>`;
+      + `<div class="date_wrap"><input type="date" data-act="start" value="${state.start_date}"></div></div></div>`;
     // 料理が1つも無いときだけ案内を出す（使い方の説明は menu_app/rules.md にまとめている）
     const hint = state.dishes.length === 0 ? '<p class="hint">まず「料理」タブで料理を登録してください。</p>' : '';
     const btns = '<div class="plan_btns"><button class="danger" data-act="clear_plan">献立をクリア（履歴には残さない）</button>'
