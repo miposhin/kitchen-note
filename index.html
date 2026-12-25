@@ -29,6 +29,10 @@
     --shadow: 0 2px 10px rgba(31, 71, 62, 0.045);
   }
   * { box-sizing: border-box; }
+  html, body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
   body {
     margin: 0;
     background: var(--bg);
@@ -60,18 +64,24 @@
   }
   .app_brand {
     display: flex;
-    align-items: baseline;
-    gap: 10px;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
   }
   .app_title {
     font-size: 16px;
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--main);
+    white-space: nowrap;
   }
   .app_sub {
     font-size: 12px;
     color: var(--sub);
+    white-space: nowrap;
+  }
+  @media (max-width: 559px) {
+    .app_sub { display: none; }
   }
   .sync_btn {
     margin-left: auto;
@@ -191,15 +201,23 @@
 
   /* フォーム部品 */
   select, input[type=text], input[type=search], input[type=date], textarea {
+    display: block;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     padding: 9px 12px;
-    font-size: 14px;
+    font-size: 16px;
     font-family: inherit;
     color: var(--text);
     border: 1px solid var(--line);
     border-radius: 10px;
     background: var(--bg);
+    -webkit-appearance: none;
+    appearance: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  input[type=date] {
+    min-height: 42px;
   }
   select:focus, input[type=text]:focus, input[type=search]:focus, input[type=date]:focus, textarea:focus {
     outline: none;
@@ -517,11 +535,17 @@
     background: var(--bg);
     border: 1px solid var(--line);
     min-width: 0;
+    max-width: 100%;
+  }
+  .today_item > div {
+    min-width: 0;
+    flex: 1;
   }
   .today_name {
     font-size: 14px;
     font-weight: 600;
     color: var(--text);
+    overflow-wrap: anywhere;
   }
   .today_tag {
     font-size: 11px;
@@ -1976,9 +2000,7 @@
 
   function render_shopping() {
     const rows = build_shopping_rows();
-    const form = '<button class="primary" data-act="export_phone">スマホ用ページを書き出す</button>'
-      + '<p class="hint">iPhoneで見る用の1ファイル（menu_phone.html）を保存します。</p>'
-      + '<div class="add_row"><input type="text" id="f_extra" placeholder="手入力で追加（例：牛乳）">'
+    const form = '<div class="add_row"><input type="text" id="f_extra" placeholder="手入力で追加（例：牛乳）">'
       + '<button data-act="add_extra">追加</button></div>';
     if (rows.length === 0) return form + '<p class="hint">献立に料理を入れると、ここに買い物リストが出ます。</p>';
     const legend = '<div class="legend">'
@@ -1990,86 +2012,11 @@
     return form + legend + `<div class="sh_grid">${head}${rows.map(row => render_shopping_row(row)).join('')}</div>` + clear;
   }
 
-  // ===== スマホ用ページの書き出し =====
-  // 書き出すページだけに使う見た目（アプリ本体の見た目に足す）
-  const PHONE_CSS = `
-    .pnav { display: flex; gap: 6px; padding: 4px; background: var(--surface); border-radius: 12px; margin-bottom: 14px; }
-    .pnav a { flex: 1; text-align: center; padding: 9px; background: var(--card); border-radius: 9px; color: var(--text); font-size: 13px; font-weight: 600; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
-    .pdish { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
-    .pdish img { width: 92px; height: 68px; object-fit: cover; border-radius: 10px; flex-shrink: 0; }
-    .pbody { flex: 1; min-width: 0; }
-    .ptag { font-size: 11px; color: var(--sub); font-weight: 500; }
-    .pname { font-weight: 700; font-size: 14px; }
-    .plink { display: inline-block; margin-top: 6px; padding: 6px 14px; background: var(--main); color: #fff; border-radius: 9px; font-size: 12px; font-weight: 600; text-decoration: none; }
-    .pmemo { white-space: pre-wrap; font-family: inherit; font-size: 12px; margin: 6px 0 0; color: var(--sub); line-height: 1.5; }
-  `;
-
   // 枠の名前（献立の枠の見出しと同じ）
   function slot_name(d, i) {
     if (d === 0) return '鍋';
     if (i === soup_index(d)) return '汁物（大）';
     return i === 0 ? '主菜' : '副菜';
-  }
-
-  // 料理1つ分（写真・レシピのリンク・材料のメモ）
-  function phone_dish_html(dish, label, carry_on) {
-    const src = dish_image_url(dish, 'mqdefault');
-    const photo = src ? `<img src="${esc(src)}" alt="">` : '';
-    const link = /^https?:\/\//.test(dish.url)
-      ? `<a class="plink" href="${esc(dish.url)}" target="_blank" rel="noopener">レシピを開く</a>` : '';
-    const memo = (dish.ingredients || '').trim()
-      ? `<pre class="pmemo">${esc(dish.ingredients.trim())}</pre>` : '';
-    const carry = carry_on ? '（明日に回す）' : '';
-    return `<div class="pdish">${photo}<div class="pbody"><div class="ptag">${label}${carry}</div>`
-      + `<div class="pname">${esc(dish.name)}</div>${link}${memo}</div></div>`;
-  }
-
-  // 1日分の献立
-  function phone_day_html(d) {
-    const plan = state.plan[d];
-    const dishes = plan.dishes.map((id, i) => ({ dish: find_dish(id), i })).filter(x => x.dish);
-    const carried = carried_in(d);
-    if (dishes.length === 0 && carried.length === 0) return '';
-    const title = `${day_date(d)}（${DAY_NAMES[d]}）` + (d === 0 ? ' 鍋' : '');
-    const inn = carried
-      .map(x => `<div class="carried">昨日から：${esc(x.name)} ${recipe_link(x, 'レシピ')}</div>`)
-      .join('');
-    const body = dishes
-      .map(({ dish, i }) => phone_dish_html(dish, slot_name(d, i), plan.carry.includes(i)))
-      .join('');
-    return `<section class="card"><h2>${title}</h2>${inn}${body}</section>`;
-  }
-
-  // iPhoneで見る用の、操作のない1枚のページ（買い物リスト＋献立とレシピ）
-  function build_phone_html() {
-    const now = new Date();
-    const stamp = `${now.getMonth() + 1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const rows = build_shopping_rows();
-    const head = SHOPPING_COLUMNS.map((t, i) => `<div class="sh_head h${i + 1}">${t}</div>`).join('');
-    const shopping = rows.length > 0
-      ? `<div class="sh_grid">${head}${rows.map(row => render_shopping_row(row, false)).join('')}</div>`
-      : '<p class="hint">買い物リストはありません。</p>';
-    const days = DAY_NAMES.map((_, d) => phone_day_html(d)).join('') || '<p class="hint">献立がありません。</p>';
-    const css = document.querySelector('style').textContent + PHONE_CSS;
-    return '<!doctype html><html lang="ja"><head><meta charset="utf-8">'
-      + '<meta name="viewport" content="width=device-width, initial-scale=1">'
-      + `<title>献立 ${day_date(0)}〜</title><style>${css}</style></head><body><main>`
-      + `<p class="hint">書き出し：${stamp}</p>`
-      + '<div class="pnav"><a href="#shopping">買い物</a><a href="#menu">献立・レシピ</a></div>'
-      + `<h2 id="shopping">買い物リスト</h2>${shopping}`
-      + `<h2 id="menu" style="margin-top:24px">献立・レシピ</h2>${days}</main></body></html>`;
-  }
-
-  // ファイルとして保存する（Macの「ダウンロード」フォルダに入る）
-  function export_phone_page() {
-    const blob = new Blob([build_phone_html()], { type: 'text/html' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = 'menu_phone.html';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
   // ===== 履歴タブ =====
@@ -2335,7 +2282,6 @@
 
   // クリック時に独自で更新を完結する操作（画面全体の再描画をしない）
   const CLICK_DIRECT = {
-    export_phone: () => export_phone_page(),
     export_backup: () => export_backup(),
     clear_candidates: () => clear_candidates(),
     import_recipe: () => import_recipe(),
