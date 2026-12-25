@@ -1,0 +1,2484 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="献立ノート">
+<meta name="theme-color" content="#1f473e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>KITCHEN NOTE｜献立アプリ</title>
+<style>
+  :root {
+    --bg: #f4f6f4;
+    --card: #ffffff;
+    --surface: #e8efea;
+    --text: #1a2b27;
+    --sub: #5e736d;
+    --main: #1f473e;
+    --main-hover: #173830;
+    --main-soft: #e4efea;
+    --line: #d8e2dc;
+    --green: #2f6f54;
+    --green-soft: #e6f2ec;
+    --warn: #b5473c;
+    --warn-soft: #fbeceb;
+    --gold: #b68532;
+    --shadow: 0 2px 10px rgba(31, 71, 62, 0.045);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ヘッダー＆タブナビゲーション */
+  .app_header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    padding-top: env(safe-area-inset-top);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .app_header_inner {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .app_brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .app_title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--main);
+  }
+  .app_sub {
+    font-size: 12px;
+    color: var(--sub);
+  }
+  .sync_btn {
+    margin-left: auto;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--sub);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .sync_btn:hover { border-color: var(--main); color: var(--main); }
+  .sync_btn.ok { background: var(--green-soft); color: var(--green); border-color: #c5ddd0; }
+  .sync_btn.busy { background: var(--surface); color: var(--main); }
+  .sync_btn.err { background: var(--warn-soft); color: var(--warn); border-color: #eccbc8; }
+
+  /* クラウド同期モーダル */
+  .modal_bg {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(26, 43, 39, 0.45);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal_card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+  }
+  .modal_card h2 { margin-bottom: 10px; }
+  .modal_msg {
+    font-size: 12px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    margin: 8px 0;
+    background: var(--main-soft);
+    color: var(--main);
+  }
+  .modal_msg.err { background: var(--warn-soft); color: var(--warn); }
+  .modal_btns { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .modal_btns .primary, .modal_btns .danger { margin-top: 0; }
+  .sub_btn {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .sub_btn:hover { background: var(--surface); border-color: var(--main); }
+  nav {
+    display: flex;
+    gap: 6px;
+  }
+  nav button {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--sub);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  nav button:hover {
+    background: var(--surface);
+    color: var(--text);
+  }
+  nav button.on {
+    background: var(--main);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  main {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 18px 16px 56px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .count {
+    font-size: 12px;
+    color: var(--sub);
+    font-weight: 500;
+  }
+
+  /* フォーム部品 */
+  select, input[type=text], input[type=search], input[type=date], textarea {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  select:focus, input[type=text]:focus, input[type=search]:focus, input[type=date]:focus, textarea:focus {
+    outline: none;
+    background: #fff;
+    border-color: var(--main);
+    box-shadow: 0 0 0 3px rgba(31, 71, 62, 0.12);
+  }
+  textarea { min-height: 104px; line-height: 1.5; }
+  input[type=checkbox] { accent-color: var(--main); }
+  button {
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+
+  /* 献立スロット */
+  .slot { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+  .carry {
+    white-space: nowrap;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 9px;
+    color: var(--sub);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .carry:hover { border-color: var(--main); color: var(--main); }
+  .carry.on {
+    background: var(--main);
+    color: #fff;
+    border-color: var(--main);
+    font-weight: 600;
+  }
+  .carried {
+    background: var(--surface);
+    color: var(--main);
+    border-left: 3px solid var(--main);
+    border-radius: 8px;
+    padding: 7px 12px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .note { font-size: 12px; color: var(--sub); margin-top: 6px; }
+  .hint { font-size: 13px; color: var(--sub); margin: 0 0 12px; }
+
+  /* メインボタン・サブボタン・危険系ボタン */
+  .primary {
+    width: 100%;
+    padding: 11px 16px;
+    background: var(--main);
+    color: #fff;
+    border: 0;
+    border-radius: 12px;
+    margin-top: 8px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .primary:hover { background: var(--main-hover); }
+  .danger {
+    width: 100%;
+    padding: 10px 14px;
+    background: var(--warn-soft);
+    color: var(--warn);
+    border: 1px solid #eccbc8;
+    border-radius: 12px;
+    margin-top: 10px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .danger:hover { background: #f6dedc; }
+  .small {
+    padding: 5px 11px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 8px;
+    font-size: 12px;
+    margin-left: 6px;
+  }
+  .small:hover { background: var(--surface); border-color: var(--main); }
+
+  /* 材料カテゴリ色（落ち着いたボタニカル調） */
+  .c_veg { --c: var(--green); }
+  .c_meat { --c: var(--warn); }
+  .c_fish { --c: #3c6e8f; }
+  .c_dairy { --c: var(--gold); }
+  .c_other { --c: #7c8a85; }
+  .item span { flex: 1; }
+  .item[class*="c_"] { border-left: 4px solid var(--c); padding-left: 10px; }
+  .chip {
+    background: var(--c);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .buy_label { display: flex; align-items: center; gap: 10px; flex: 1; font-size: 14px; }
+  .cat_select { width: auto; padding: 5px 8px; font-size: 12px; }
+  .preview { max-width: 100%; max-height: 180px; border-radius: 10px; margin-top: 8px; display: block; border: 1px solid var(--line); }
+
+  /* フィルターチップ */
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .chip_btn {
+    padding: 5px 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--sub);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .chip_btn:hover { background: var(--surface); color: var(--text); }
+  .chip_btn.on {
+    background: var(--main);
+    color: #fff;
+    border-color: var(--main);
+    font-weight: 600;
+  }
+  .recipe_link {
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--main);
+    text-decoration: none;
+  }
+  .recipe_link:hover { text-decoration: underline; }
+
+  /* 買い物リストグリッド */
+  .sh_grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .sh_grid > div { background: var(--card); }
+  .sh_grid > .sh_head { color: #fff; font-size: 12px; font-weight: 600; text-align: center; padding: 8px 4px; letter-spacing: 0.03em; }
+  .sh_grid > .h1 { background: var(--green); }
+  .sh_grid > .h2 { background: #8a5646; }
+  .sh_grid > .h3 { background: #9c7632; }
+  .sh_grid > .sh_day {
+    grid-column: 1 / -1;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  .sh_day b { margin-right: 6px; color: var(--main); }
+  .sh_cell { padding: 6px; font-size: 12px; line-height: 1.4; }
+  .cell_item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 3px 3px 6px;
+    margin-bottom: 4px;
+    border-left: 3px solid var(--c);
+  }
+  .cell_item span { flex: 1; word-break: break-all; }
+  .x_btn {
+    border: 0;
+    background: none;
+    color: var(--sub);
+    font-size: 16px;
+    padding: 0 4px;
+    line-height: 1;
+  }
+  .x_btn:hover { color: var(--warn); }
+  /* 手入力の項目：名前と×の下に、種類の選択欄を1段で出す */
+  .cell_item.has_cat { flex-wrap: wrap; }
+  .cell_item .cell_cat { order: 1; width: 100%; padding: 3px 4px; font-size: 11px; margin-top: 2px; }
+
+  /* 料理一覧カード */
+  .list_title { margin: 16px 0 10px; }
+  .dish_grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (min-width: 560px) { .dish_grid { grid-template-columns: repeat(3, 1fr); } }
+  .dish_card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .dish_card.on {
+    border-color: var(--main);
+    box-shadow: 0 0 0 1.5px var(--main), var(--shadow);
+    background: #f8fbf9;
+  }
+  .dish_check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--sub);
+    cursor: pointer;
+  }
+  .dish_check input { width: 17px; height: 17px; }
+  .dish_photo { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+  .dish_photo.none {
+    background: var(--surface);
+    color: var(--sub);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .dish_body { padding: 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .dish_name { font-weight: 700; font-size: 14px; line-height: 1.4; }
+  .dish_body small { color: var(--sub); font-size: 11px; line-height: 1.45; }
+  .dish_body small a { color: var(--main); text-decoration: none; font-weight: 500; }
+  .dish_body small a:hover { text-decoration: underline; }
+  .dish_btns {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .dish_btns .small { margin: 0; }
+
+  /* 履歴カード */
+  .hist { padding: 14px 16px; }
+  .hist h2 { font-size: 14px; margin-bottom: 8px; }
+  .hist_row { font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--line); line-height: 1.7; }
+  .hist_row:last-child { border-bottom: 0; }
+  .hist_row b { font-weight: 600; color: var(--sub); margin-right: 8px; white-space: nowrap; }
+  .hist_dish { display: inline-block; margin-right: 10px; }
+  .hist_link { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+  .hist_link:hover { color: var(--main); }
+
+  /* バックアップ・復元カード */
+  .backup_card { margin-top: 18px; }
+  .backup_btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .backup_btns .primary, .backup_btns .backup_label {
+    width: auto;
+    margin-top: 0;
+    padding: 9px 16px;
+    font-size: 13px;
+  }
+  .backup_label {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--text);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .backup_label:hover { background: var(--surface); border-color: var(--main); }
+  .backup_label input { display: none; }
+
+  /* 今日のメニューカード（金曜日に来週分を作ったあとも、今日の料理とレシピリンクを残す） */
+  .today_card {
+    background: var(--card);
+    border: 1.5px solid var(--main);
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow);
+  }
+  .today_head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .today_title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--main);
+  }
+  .today_pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--main);
+    color: #fff;
+  }
+  .today_note {
+    font-size: 11px;
+    color: var(--sub);
+    background: var(--surface);
+    padding: 2px 9px;
+    border-radius: 999px;
+  }
+  .today_list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .today_item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    min-width: 0;
+  }
+  .today_name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .today_tag {
+    font-size: 11px;
+    color: var(--sub);
+    margin-right: 4px;
+  }
+  .today_link {
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 9px;
+    background: var(--main);
+    color: #fff;
+    text-decoration: none;
+  }
+  .today_link:hover { background: var(--main-hover); }
+
+  .thumb { width: 36px; height: 36px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+  .add_row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .add_row button {
+    white-space: nowrap;
+    padding: 9px 18px;
+    background: var(--main);
+    color: #fff;
+    border: 0;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .add_row button:hover { background: var(--main-hover); }
+  .field { margin: 10px 0; }
+  .field span { display: block; font-size: 12px; font-weight: 500; color: var(--sub); margin-bottom: 5px; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .item input { width: 20px; height: 20px; }
+  .mt_0 { margin-top: 0; }
+  .dish_check_form { font-size: 14px; margin: 10px 0; }
+  .img_clear_btn { margin: 8px 0 0; }
+
+  /* 検索窓 */
+  .search_box { margin-bottom: 10px; }
+  .search_box input { background: var(--card); }
+  .hit_note { color: var(--main); font-weight: 500; }
+
+  /* 献立タブ：ドラッグする料理の置き場（スクロールしても上に残る） */
+  .tray {
+    position: sticky;
+    top: 92px;
+    z-index: 2;
+    max-height: 36vh;
+    overflow-y: auto;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .tray.over { border-color: var(--main); box-shadow: 0 0 0 2px var(--main); }
+  .tray h2 { font-size: 14px; margin-bottom: 8px; }
+  .tray .filters { margin-bottom: 8px; }
+  .tray .chip_btn { padding: 3px 10px; font-size: 12px; }
+  .tray_list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .drag_item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px 5px 5px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    cursor: grab;
+    font-size: 13px;
+    font-weight: 500;
+    user-select: none;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .drag_item:hover { border-color: var(--main); background: var(--main-soft); }
+  .drag_item .thumb { width: 28px; height: 28px; border-radius: 7px; }
+  .drag_item small { color: var(--sub); font-weight: 400; }
+  .drag_item.placed {
+    background: var(--bg);
+    border-color: transparent;
+    color: var(--sub);
+    opacity: 0.6;
+    cursor: default;
+  }
+  .drag_item.placed:hover { background: var(--bg); border-color: transparent; }
+  .drag_item.dragging { opacity: 0.4; }
+
+  /* 献立タブ：各日の枠（ここに料理をドロップする） */
+  .slot_drop {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border: 1.5px dashed var(--line);
+    border-radius: 11px;
+    background: var(--bg);
+    color: var(--sub);
+    font-size: 13px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .slot_drop.over { border-color: var(--main); background: var(--main-soft); }
+  .slot_drop.filled {
+    border-style: solid;
+    border-color: var(--line);
+    background: var(--bg);
+    color: var(--text);
+    cursor: grab;
+  }
+  .slot_drop.filled:hover { border-color: #b7c9c0; }
+  .slot_drop.filled.over { border-color: var(--main); background: var(--main-soft); }
+  .slot_drop .slot_name { flex: 1; min-width: 0; word-break: break-all; font-weight: 500; }
+  /* 「献立に出す」を外した料理は、グレーで表示する */
+  .slot_drop.filled.off, .carried.off { background: #e8ebe9; color: #7e8a86; border-left-color: #9ba8a3; }
+  .slot_drop.off .thumb { filter: grayscale(1); opacity: 0.5; }
+  .slot_drop.off .recipe_link, .carried.off .recipe_link { color: #7e8a86; }
+
+  /* 献立の提案と、各日の確認（緑黄色野菜・味の重なり） */
+  .suggest_note {
+    background: var(--main-soft);
+    color: var(--main);
+    padding: 7px 10px;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  /* レシピの取り込み欄 */
+  .import_box {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+    background: var(--bg);
+  }
+  .import_box summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--main); }
+  .import_box textarea { margin: 10px 0 8px; background: #fff; }
+  .checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .checks .ok {
+    background: var(--green-soft);
+    color: var(--green);
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 500;
+  }
+  .checks .warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-weight: 500;
+  }
+
+  /* 枠の見出し：丸の中に一文字（鍋・主・副・汁すべて同じ落ち着いたラベル色に統一） */
+  .slot_badge {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e6efea;
+    color: #274c42;
+    border: 1px solid #c5d9cf;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* パソコン用のレイアウト。スマホでは囲みが無いのと同じ扱いにして縦並びに保つ */
+  .plan_layout, .plan_side, .plan_days, .plan_btns, .slots, .dish_layout, .dish_list_col, .hist_grid { display: contents; }
+  @media (min-width: 1000px) {
+    .app_header_inner {
+      max-width: 1280px;
+      padding: 12px 24px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+    nav { flex: 0 0 auto; }
+    nav button { flex: 0 0 auto; padding: 7px 18px; }
+    main { max-width: 1280px; padding: 22px 24px 56px; }
+    /* 献立タブ：左に料理置き場（スクロールしても残る）、右に7日分を1日1段で並べる */
+    .plan_layout { display: grid; grid-template-columns: 360px 1fr; gap: 22px; align-items: start; }
+    .plan_side { display: block; position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; }
+    .plan_side .tray { position: static; max-height: none; box-shadow: var(--shadow); }
+    .plan_days { display: block; }
+    .plan_btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    .plan_btns .danger { width: auto; margin-top: 0; padding: 8px 16px; }
+    /* 1日の中では、主菜と副菜を横に2つ並べる（日曜の汁物大は次の段） */
+    .plan_days .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+    /* 料理タブ：左に登録フォーム、右に料理の一覧 */
+    .dish_layout { display: grid; grid-template-columns: 390px 1fr; gap: 22px; align-items: start; }
+    .dish_form { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; }
+    .dish_list_col { display: block; }
+    .dish_list_col .list_title { margin-top: 0; }
+    .dish_grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+    /* 履歴タブ：週ごとのカードを横に並べる */
+    .hist_grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; align-items: start; }
+    .hist_grid .card { margin-bottom: 0; }
+  }
+</style>
+</head>
+<body>
+<header class="app_header">
+  <div class="app_header_inner">
+    <div class="app_brand">
+      <span class="app_title">KITCHEN NOTE</span>
+      <span class="app_sub">1週間の献立と買い物</span>
+      <button type="button" id="sync_btn" class="sync_btn" data-act="open_sync">クラウド同期</button>
+    </div>
+    <nav id="nav"></nav>
+  </div>
+</header>
+<main>
+  <div id="content"></div>
+</main>
+<div id="sync_modal"></div>
+
+<script>
+  // ===== 定数 =====
+  // Supabase 接続先（publishable key はフロントエンド公開用。データはRLSでログイン本人のみアクセス可能）
+  const SUPABASE_URL = 'https://chaxzeoshmxaqhioplac.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_v6ZUQ3EKVil6VUnj9bv0Jw_FKWAZQ8o';
+  const STORAGE_KEY = 'menu_app02_v1';
+  const OLD_STORAGE_KEY = 'menu_app_v1'; // 初回だけ、menu_app のデータを引き継ぐ（menu_app 側は変わらない）
+  const IMG_PREFIX = 'menu_app_img_'; // アップロードした画像の保存名（menu_app と共通）
+  const DAY_NAMES = ['土', '日', '月', '火', '水', '木', '金']; // 土曜日スタート
+  const KIND_LABELS = { own: '自分で作る', oisix: 'Oisixキット', ready: '冷凍・出来合い' };
+  // 買い物リストで、材料以外の項目の頭に付ける言葉
+  const GROUP_PREFIX = { ready: '冷凍・出来合い：', oisix: 'Oisix：', empty: '材料未入力：' };
+  const SHOPPING_COLUMNS = ['野菜', '肉・魚', '日配品・その他'];
+
+  // 料理の役割（献立の枠で選択肢を絞り込む）
+  const ROLES = [['main', '主菜'], ['side', '副菜'], ['soup', '汁物'], ['nabe', '鍋'], ['other', 'その他']];
+
+  // 材料の種類（買い物リストの色分け）
+  const CATEGORIES = [['veg', '野菜'], ['meat', '肉'], ['fish', '魚'], ['dairy', '日配品'], ['other', 'その他']];
+  // 材料名に含まれる言葉から種類を推測する（上にあるものを優先）
+  const CATEGORY_WORDS = [
+    ['dairy', ['卵', 'たまご', '牛乳', '豆腐', '納豆', 'チーズ', 'ヨーグルト', 'バター', '油揚げ', '厚揚げ', 'こんにゃく', 'ちくわ', 'かまぼこ', '生クリーム', '豆乳', 'キムチ']],
+    ['fish', ['魚', '鮭', 'さけ', 'サーモン', 'ぶり', 'ブリ', 'さば', 'サバ', '鯖', 'たら', 'タラ', 'えび', 'エビ', 'いか', 'イカ', 'あじ', 'アジ', 'さんま', 'まぐろ', 'マグロ', 'たい', '鯛', 'ほたて', 'ホタテ', 'あさり', 'しじみ', 'かに', 'カニ', 'しらす', 'ツナ']],
+    ['meat', ['肉', 'ベーコン', 'ハム', 'ソーセージ', 'ウインナー', '鶏', '豚', '牛', '手羽', 'ささみ']],
+    ['veg', ['ねぎ', 'ネギ', 'キャベツ', 'にんじん', '人参', 'ニンジン', 'じゃがいも', 'ジャガイモ', '大根', '白菜', 'ほうれん草', '小松菜', 'トマト', 'きゅうり', 'キュウリ', 'なす', 'ナス', 'ピーマン', 'パプリカ', 'もやし', 'きのこ', 'しめじ', 'えのき', 'しいたけ', 'エリンギ', 'ごぼう', 'れんこん', 'かぼちゃ', 'ブロッコリー', 'レタス', 'しょうが', '生姜', 'にんにく', 'ニンニク', '大葉', 'しそ', 'シソ', 'みょうが', 'セロリ', 'アスパラ', '水菜', 'ニラ', 'さつまいも', '里芋', '豆苗', 'ゴーヤ', 'とうもろこし', 'オクラ', '野菜']]
+  ];
+
+  // 味の系統（主菜と副菜が同じ味にならないように使う）
+  const FLAVORS = [['shoyu', '醤油・甘辛'], ['miso', '味噌'], ['salt', '塩・だし'], ['sour', '酢・さっぱり'], ['goma', 'ごま'], ['western', '洋風・トマト'], ['cream', 'クリーム・チーズ・マヨ'], ['chinese', '中華・ピリ辛'], ['curry', 'カレー・スパイス']];
+  // 料理名・材料に含まれる言葉から味を推測する（上にあるものを優先）
+  const FLAVOR_WORDS = [
+    ['curry', ['カレー', 'クミン', 'スパイス', 'タンドリー', 'ガラムマサラ']],
+    ['chinese', ['麻婆', 'マーボー', '豆板醤', 'オイスター', '中華', '鶏ガラ', '鶏がら', 'キムチ', 'コチュジャン', 'チリソース', 'エビチリ', 'ナムル', 'ラー油', '酢豚', '回鍋肉', 'ホイコーロー', '青椒肉絲', 'チンジャオ', '甜麺醤', '八宝菜']],
+    ['cream', ['クリーム', 'チーズ', 'グラタン', 'マヨ', 'ホワイトソース', 'シチュー', '牛乳']],
+    ['western', ['トマト煮', 'ケチャップ', 'ハンバーグ', 'ソテー', 'ポトフ', 'コンソメ', 'ガーリック', 'ハーブ', 'オリーブ', 'ラタトゥイユ', 'デミ', 'ムニエル', 'バター', 'ソース']],
+    ['sour', ['ポン酢', 'ぽん酢', '南蛮', 'マリネ', '甘酢', '酢の物', '梅', 'レモン', 'ピクルス', '酢']],
+    ['miso', ['味噌', 'みそ', 'ちゃんちゃん']],
+    ['goma', ['ごま和え', '胡麻和え', 'ごまあえ', '白和え', 'ごまだれ', '練りごま', 'すりごま']],
+    ['shoyu', ['照り焼き', '照焼', 'てりやき', '生姜焼き', 'しょうが焼き', '甘辛', 'すき焼き', '肉じゃが', '煮物', '煮付け', 'きんぴら', '角煮', '筑前煮', '蒲焼', 'かば焼', '醤油', 'しょうゆ', 'みりん']],
+    ['salt', ['塩', 'おひたし', 'お浸し', '白だし', 'だし', '出汁', '浅漬け']]
+  ];
+
+  // 緑黄色野菜（表示する名前と、料理名・材料から探す言葉）
+  const GREEN_VEG = [
+    ['ほうれん草', ['ほうれん草', 'ほうれんそう']], ['小松菜', ['小松菜', 'こまつな']], ['にんじん', ['にんじん', '人参']],
+    ['かぼちゃ', ['かぼちゃ', '南瓜']], ['ブロッコリー', ['ブロッコリー']], ['ピーマン', ['ピーマン']], ['パプリカ', ['パプリカ']],
+    ['トマト', ['トマト']], ['ニラ', ['ニラ', '韮']], ['春菊', ['春菊', 'しゅんぎく']], ['オクラ', ['オクラ']], ['アスパラ', ['アスパラ']],
+    ['豆苗', ['豆苗', 'とうみょう']], ['水菜', ['水菜', 'みずな']], ['チンゲン菜', ['チンゲン', '青梗菜']],
+    ['大葉', ['大葉', 'しそ', '紫蘇']], ['いんげん', ['いんげん']], ['絹さや', ['絹さや', 'きぬさや', 'さやえんどう', 'スナップえんどう']],
+    ['モロヘイヤ', ['モロヘイヤ']], ['菜の花', ['菜の花', 'なのはな']], ['小ねぎ', ['小ねぎ', 'こねぎ', '万能ねぎ', '青ねぎ', '細ねぎ']],
+    ['三つ葉', ['三つ葉', 'みつば']], ['かいわれ', ['かいわれ', '貝割れ', 'スプラウト']], ['ケール', ['ケール']],
+    ['サニーレタス', ['サニーレタス', 'リーフレタス']], ['クレソン', ['クレソン']]
+  ];
+
+  // ===== 状態 =====
+  let state = load_state();
+  let current_tab = 'plan';
+  let editing_id = null;
+  let save_warned = false; // 保存の失敗を知らせたか
+  let dish_filter = 'all'; // 「登録した料理」の表示：all=全部、none=役割が未設定、それ以外は役割の名前
+  let pending_image = null; // 保存前の画像。null=変更なし、''=外す、文字列=新しい画像
+  let dish_search = ''; // 「登録した料理」の検索ことば
+  let plan_filter = 'all'; // 献立タブの料理置き場の絞り込み（役割）
+  let drag_src = null; // ドラッグ中の料理：{ id, d, i }（d・i は枠から動かすときだけ）
+  let suggest_note = ''; // 「献立を提案する」を押したあとの結果のお知らせ
+  const SESSION_KEY = 'menu_app_cloud_session_v1';
+  let cloud_session = null; // { access_token, refresh_token, user: { id, email } }
+  let sync_status = 'idle'; // idle | ok | busy | err
+  let sync_label = 'クラウド同期';
+  let sync_modal_open = false;
+  let sync_msg = '';
+  let sync_msg_err = false;
+  let sync_timer = null;
+  let last_synced_at = '';
+
+  // 1日の料理の枠の数（土曜は鍋だけ、日曜は2品＋汁物（大））
+  function new_count(d) { return d === 0 ? 1 : (d === 1 ? 3 : 2); }
+
+  // 日曜の汁物（大）の枠の番号（それ以外の日は無いので -1）
+  function soup_index(d) { return d === 1 ? 2 : -1; }
+
+  // 翌日に回せる日（日〜木）。土曜は鍋、金曜の翌日は土曜の鍋なので回さない
+  function can_carry(d) { return d >= 1 && d <= 5; }
+
+  // 枠に入れる料理の役割（土曜は鍋、日曜の3つ目は汁物、あとは主菜・副菜）
+  function slot_role(d, i) {
+    if (d === 0) return 'nabe';
+    if (i === soup_index(d)) return 'soup';
+    return i === 0 ? 'main' : 'side';
+  }
+
+  // 「登録した料理」のチェック（献立の選択肢に出すか）。以前のデータはチェックありとして扱う
+  function is_candidate(dish) { return dish.candidate !== false; }
+
+  function role_label(role) {
+    const hit = ROLES.find(([key]) => key === role);
+    return hit ? hit[1] : '';
+  }
+
+  // ===== 日付 =====
+  function parse_date(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function to_iso(t) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+  }
+
+  // 今日以降でいちばん近い土曜日（今日が土曜なら今日）
+  function default_start() {
+    const t = new Date();
+    t.setDate(t.getDate() + ((6 - t.getDay() + 7) % 7));
+    return to_iso(t);
+  }
+
+  // 週の開始日から d 日後を「月/日」で返す
+  function day_date(d) {
+    const t = parse_date(state.start_date);
+    t.setDate(t.getDate() + d);
+    return `${t.getMonth() + 1}/${t.getDate()}`;
+  }
+
+  // 次の週の土曜日にずらす
+  function shift_start_week() {
+    const t = parse_date(state.start_date);
+    t.setDate(t.getDate() + 7);
+    state.start_date = to_iso(t);
+  }
+
+  // ===== 写真（アップロードした画像） =====
+  // 新しい画像は IndexedDB（ブラウザの大きな保存場所）に入れる。localStorage は約5MBでいっぱいになりやすいため。
+  // 画面の描画は同期で行うので、起動時に全部読み込んで image_cache に置く。
+  // menu_app で保存した古い画像は localStorage に残っているので、読むだけ使う（消さない）
+  const image_cache = new Map();
+  let image_db = null;
+
+  function open_image_db() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error('no indexedDB')); return; }
+      const req = indexedDB.open('menu_app02_images', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('images');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  // 起動時：IndexedDB の画像を全部 image_cache に読み込む
+  function load_images() {
+    return open_image_db().then(db => new Promise((resolve, reject) => {
+      image_db = db;
+      const req = db.transaction('images').objectStore('images').openCursor();
+      req.onsuccess = () => {
+        const cur = req.result;
+        if (!cur) { resolve(); return; }
+        image_cache.set(cur.key, cur.value);
+        cur.continue();
+      };
+      req.onerror = () => reject(req.error);
+    }));
+  }
+
+  function get_image(id) {
+    if (image_cache.has(id)) return image_cache.get(id);
+    try { return localStorage.getItem(IMG_PREFIX + id); } catch (e) { return null; } // 古い画像
+  }
+
+  function set_image(id, url, skip_cloud = false) {
+    image_cache.set(id, url); // この画面ではすぐ使える
+    if (!image_db) { alert('画像の保存場所を開けませんでした。この画像は、ブラウザを閉じると消えます。'); return; }
+    const tx = image_db.transaction('images', 'readwrite');
+    tx.objectStore('images').put(url, id);
+    tx.onerror = () => alert('画像を保存できませんでした。この画像は、ブラウザを閉じると消えます。');
+    if (!skip_cloud) upload_cloud_image(id, url);
+  }
+
+  function remove_image(id) {
+    image_cache.delete(id);
+    if (image_db) image_db.transaction('images', 'readwrite').objectStore('images').delete(id);
+    delete_cloud_image(id);
+  }
+
+  // 画像を小さくして（横幅640px以下のJPEG）、文字列にして返す
+  function resize_image(file, callback) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 640 / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        callback(canvas.toDataURL('image/jpeg', 0.7));
+      };
+      img.onerror = () => alert('この画像は読み込めませんでした');
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // 画像を選んだとき：保存はまだせず、プレビューだけ出す
+  function pick_image(file) {
+    if (!file) return;
+    resize_image(file, url => {
+      pending_image = url;
+      document.getElementById('f_preview').innerHTML = `<img class="preview" src="${url}" alt="">`;
+    });
+  }
+
+  // 「保存」を押したときに、画像の追加・取り外しを反映する
+  function apply_pending_image(id) {
+    if (pending_image === null) return;
+    if (pending_image === '') remove_image(id);
+    else set_image(id, pending_image);
+    pending_image = null;
+  }
+
+  function preview_html() {
+    const url = editing_id ? get_image(editing_id) : null;
+    return url ? `<img class="preview" src="${url}" alt="">` : '';
+  }
+
+  // ===== 写真（YouTubeのサムネイル） =====
+  // レシピのURLがあれば、新しいタブで開くリンクを返す（無ければ空）
+  function recipe_link(dish, text) {
+    if (!dish || !/^https?:\/\//.test(dish.url)) return '';
+    return `<a class="recipe_link" href="${esc(dish.url)}" target="_blank" rel="noopener">${text}</a>`;
+  }
+
+  function youtube_id(url) {
+    const m = String(url).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+    return m ? m[1] : null;
+  }
+
+  // 料理の画像URL（アップロード画像を優先し、無ければYouTubeのサムネイル）
+  function dish_image_url(dish, yt_size = 'mqdefault') {
+    if (!dish) return '';
+    const own = get_image(dish.id);
+    if (own) return own;
+    const id = youtube_id(dish.url);
+    return id ? `https://img.youtube.com/vi/${id}/${yt_size}.jpg` : '';
+  }
+
+  function thumb_html(dish) {
+    const src = dish_image_url(dish, 'mqdefault');
+    if (!src) return '';
+    return `<img class="thumb" src="${esc(src)}" alt="" onerror="this.remove()">`;
+  }
+
+  function new_plan() {
+    return DAY_NAMES.map((_, d) => ({ dishes: Array(new_count(d)).fill(null), carry: [] }));
+  }
+
+  function load_state() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(OLD_STORAGE_KEY));
+      if (saved && saved.plan && saved.plan.length === 7) {
+        // 以前のデータには無い項目を補う
+        if (!saved.buy) { // 以前は「買わないもの」を覚えていたので、「買うもの」の一覧に直す
+          const no_buy = saved.no_buy || [];
+          const names = saved.dishes.flatMap(x => ingredient_names(x.ingredients || ''));
+          saved.buy = [...new Set(names)].filter(name => !no_buy.includes(name));
+        }
+        saved.extra = saved.extra || [];
+        saved.history = saved.history || [];
+        // 以前に覚えた種類も、新しい名前の形に直す
+        const fixed = {};
+        Object.entries(saved.categories || {}).forEach(([name, cat]) => { fixed[category_key(name)] = cat; });
+        saved.categories = fixed;
+        // 以前は回す料理が1つ（番号 or null）だったので、回す料理の番号の一覧に直す
+        saved.plan.forEach(plan => {
+          if (Array.isArray(plan.carry)) return;
+          plan.carry = plan.carry === null || plan.carry === undefined ? [] : [plan.carry];
+        });
+        saved.start_date = saved.start_date || default_start();
+        if (saved.plan[1].dishes.length < 3) saved.plan[1].dishes.push(null);
+        return saved;
+      }
+    } catch (e) { /* 読み込めなければ初期状態にする */ }
+    return { dishes: [], plan: new_plan(), checked: {}, buy: [], extra: [], history: [], categories: {}, start_date: default_start() };
+  }
+
+  function save_state(skip_cloud = false) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) { // 保存できなくても動かすが、気づけるように1回だけ知らせる
+      if (!save_warned) {
+        save_warned = true;
+        alert('データを保存できませんでした。ブラウザを閉じると、変更が消える可能性があります。');
+      }
+    }
+    if (!skip_cloud) schedule_cloud_push();
+  }
+
+  // ===== クラウド同期（Supabase REST API を標準 fetch で直接呼び出し） =====
+  function update_sync_badge(status, label) {
+    sync_status = status;
+    sync_label = label;
+    const btn = document.getElementById('sync_btn');
+    if (!btn) return;
+    btn.className = 'sync_btn' + (status !== 'idle' ? ` ${status}` : '');
+    btn.textContent = label;
+  }
+
+  function save_cloud_session(session) {
+    cloud_session = session;
+    try {
+      if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      else localStorage.removeItem(SESSION_KEY);
+    } catch (_) { /* 容量不足でもメモリ上のセッションで続行する */ }
+  }
+
+  function load_cloud_session() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SESSION_KEY));
+      return s && s.access_token && s.user && s.user.id ? s : null;
+    } catch (_) { return null; }
+  }
+
+  function cloud_headers(extra = {}) {
+    const h = { apikey: SUPABASE_KEY, ...extra };
+    if (cloud_session && cloud_session.access_token) h.Authorization = `Bearer ${cloud_session.access_token}`;
+    return h;
+  }
+
+  async function refresh_cloud_session() {
+    if (!cloud_session || !cloud_session.refresh_token) return false;
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: cloud_session.refresh_token })
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    if (!data.access_token || !data.user) return false;
+    save_cloud_session({ access_token: data.access_token, refresh_token: data.refresh_token, user: data.user });
+    return true;
+  }
+
+  // 期限切れ(401)のときだけトークンを更新して1回やり直す
+  async function cloud_fetch(path, options = {}, retried = false) {
+    const res = await fetch(`${SUPABASE_URL}${path}`, { ...options, headers: cloud_headers(options.headers || {}) });
+    if (res.status === 401 && !retried && await refresh_cloud_session()) {
+      return cloud_fetch(path, options, true);
+    }
+    return res;
+  }
+
+  function data_url_to_blob(url) {
+    const [head, body] = url.split(',');
+    const mime = (head.match(/:(.*?);/) || [])[1] || 'image/jpeg';
+    const bin = atob(body);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
+  function blob_to_data_url(blob) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(blob);
+    });
+  }
+
+  async function upload_cloud_image(id, data_url) {
+    if (!cloud_session || !data_url) return;
+    try {
+      const path = `/storage/v1/object/dish-images/${cloud_session.user.id}/${encodeURIComponent(id)}.jpg`;
+      await cloud_fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'true' },
+        body: data_url_to_blob(data_url)
+      });
+    } catch (_) { /* 画像同期の失敗はローカル保存を妨げない */ }
+  }
+
+  async function delete_cloud_image(id) {
+    if (!cloud_session) return;
+    try {
+      const path = `/storage/v1/object/dish-images/${cloud_session.user.id}/${encodeURIComponent(id)}.jpg`;
+      await cloud_fetch(path, { method: 'DELETE' });
+    } catch (_) { /* 無視 */ }
+  }
+
+  // クラウドにある料理写真のうち、この端末にまだ無いものを読み込む
+  async function sync_missing_images() {
+    if (!cloud_session) return;
+    const res = await cloud_fetch('/storage/v1/object/list/dish-images', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefix: cloud_session.user.id, limit: 200 })
+    });
+    if (!res.ok) return;
+    const files = await res.json();
+    let updated = false;
+    for (const f of files || []) {
+      const id = String(f.name || '').replace(/\.jpg$/, '');
+      if (!id || get_image(id)) continue;
+      const img_res = await cloud_fetch(`/storage/v1/object/dish-images/${cloud_session.user.id}/${encodeURIComponent(f.name)}`);
+      if (!img_res.ok) continue;
+      set_image(id, await blob_to_data_url(await img_res.blob()), true);
+      updated = true;
+    }
+    if (updated) render();
+  }
+
+  function schedule_cloud_push() {
+    if (!cloud_session) return;
+    clearTimeout(sync_timer);
+    update_sync_badge('busy', '同期中...');
+    sync_timer = setTimeout(() => push_cloud_state(), 500);
+  }
+
+  async function push_cloud_state(with_images = false) {
+    if (!cloud_session) return;
+    update_sync_badge('busy', '同期中...');
+    try {
+      const res = await cloud_fetch('/rest/v1/menu_states?on_conflict=user_id', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ user_id: cloud_session.user.id, data: state, updated_at: new Date().toISOString() })
+      });
+      if (!res.ok) {
+        update_sync_badge('err', '同期エラー');
+        set_sync_msg(`保存エラー（${res.status}）`, true);
+        return;
+      }
+      if (with_images) {
+        for (const [id, url] of Object.entries(collect_all_images())) await upload_cloud_image(id, url);
+      }
+      last_synced_at = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+      update_sync_badge('ok', '同期済み ✓');
+      render_sync_modal();
+    } catch (e) {
+      update_sync_badge('err', '同期エラー');
+      set_sync_msg(`通信エラー：${e.message || e}`, true);
+    }
+  }
+
+  async function pull_cloud_state(push_if_empty = false) {
+    if (!cloud_session) return;
+    update_sync_badge('busy', '読み込み中...');
+    try {
+      const uid = encodeURIComponent(cloud_session.user.id);
+      const res = await cloud_fetch(`/rest/v1/menu_states?user_id=eq.${uid}&select=data,updated_at`);
+      if (!res.ok) {
+        update_sync_badge('err', '同期エラー');
+        set_sync_msg(`読み込みエラー（${res.status}）`, true);
+        return;
+      }
+      const rows = await res.json();
+      const row = Array.isArray(rows) ? rows[0] : null;
+      if (row && row.data && Array.isArray(row.data.dishes) && Array.isArray(row.data.plan)) {
+        state = row.data;
+        save_state(true);
+        render();
+        await sync_missing_images();
+        last_synced_at = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+        update_sync_badge('ok', '同期済み ✓');
+      } else if (push_if_empty && (state.dishes.length > 0 || state.history.length > 0)) {
+        await push_cloud_state(true);
+      } else {
+        update_sync_badge('ok', '同期済み ✓');
+      }
+      render_sync_modal();
+    } catch (e) {
+      update_sync_badge('err', '同期エラー');
+      set_sync_msg(`通信エラー：${e.message || e}`, true);
+    }
+  }
+
+  function set_sync_msg(text, is_err = false) {
+    sync_msg = text;
+    sync_msg_err = is_err;
+    const el = document.getElementById('sync_msg');
+    if (el) {
+      el.textContent = text;
+      el.className = text ? `modal_msg${is_err ? ' err' : ''}` : '';
+      el.style.display = text ? 'block' : 'none';
+    } else {
+      render_sync_modal();
+    }
+  }
+
+  async function cloud_auth(mode) {
+    const email = document.getElementById('auth_email').value.trim();
+    const password = document.getElementById('auth_pass').value;
+    if (!email || password.length < 6) {
+      set_sync_msg('メールアドレスと6文字以上のパスワードを入力してください。', true);
+      return;
+    }
+    set_sync_msg(mode === 'signup' ? '登録しています...' : 'ログインしています...', false);
+    try {
+      const path = mode === 'signup' ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
+      const res = await fetch(`${SUPABASE_URL}${path}`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        set_sync_msg(`エラー：${data.msg || data.error_description || data.message || res.status}`, true);
+        return;
+      }
+      if (mode === 'signup' && !data.access_token) {
+        set_sync_msg('確認メールを送りました。メール内のリンクを開いてからログインしてください。', false);
+        return;
+      }
+      save_cloud_session({ access_token: data.access_token, refresh_token: data.refresh_token, user: data.user });
+      set_sync_msg('ログインしました。データを同期しています...', false);
+      await pull_cloud_state(true);
+      sync_msg = '同期が完了しました！';
+      sync_msg_err = false;
+      render_sync_modal();
+    } catch (e) {
+      set_sync_msg(`通信エラー：${e && e.message ? e.message : e}`, true);
+    }
+  }
+
+  async function cloud_logout() {
+    if (cloud_session) {
+      try { await cloud_fetch('/auth/v1/logout', { method: 'POST' }); } catch (_) {}
+    }
+    save_cloud_session(null);
+    last_synced_at = '';
+    sync_msg = 'ログアウトしました。';
+    sync_msg_err = false;
+    update_sync_badge('idle', 'クラウド同期');
+    render_sync_modal();
+  }
+
+  function render_sync_modal() {
+    const root = document.getElementById('sync_modal');
+    if (!root) return;
+    if (!sync_modal_open) { root.innerHTML = ''; return; }
+    const msg = `<div id="sync_msg" class="${sync_msg ? `modal_msg${sync_msg_err ? ' err' : ''}` : ''}" style="display:${sync_msg ? 'block' : 'none'}">${esc(sync_msg)}</div>`;
+    const body = cloud_session
+      ? `<p class="hint">ログイン中：<b>${esc(cloud_session.user.email)}</b>${last_synced_at ? `（最終同期 ${esc(last_synced_at)}）` : ''}</p>${msg}`
+        + '<div class="modal_btns">'
+        + '<button class="primary" data-act="cloud_pull">クラウドから最新を読み込む</button>'
+        + '<button class="sub_btn" data-act="cloud_push">この端末のデータをクラウドへ上書き送信</button>'
+        + '<button class="danger" data-act="cloud_logout">ログアウト</button>'
+        + '<button class="sub_btn" data-act="close_sync">閉じる</button></div>'
+      : '<p class="hint">同じメールアドレスでログインすると、パソコンとiPhoneの献立・料理・写真が自動で同期されます。</p>'
+        + '<div class="field"><span>メールアドレス</span><input type="text" id="auth_email" placeholder="example@mail.com" autocomplete="email"></div>'
+        + '<div class="field"><span>パスワード（6文字以上）</span><input type="password" id="auth_pass" autocomplete="current-password" style="width:100%;padding:9px 12px;font-size:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);"></div>'
+        + `${msg}<div class="modal_btns">`
+        + '<button class="primary" data-act="cloud_login">ログイン</button>'
+        + '<button class="sub_btn" data-act="cloud_signup">はじめて使う（新規登録）</button>'
+        + '<button class="sub_btn" data-act="close_sync">閉じる</button></div>';
+    root.innerHTML = `<div class="modal_bg" data-act="close_sync_bg"><section class="modal_card"><h2>クラウド同期</h2>${body}</section></div>`;
+  }
+
+  async function init_cloud() {
+    cloud_session = load_cloud_session();
+    if (cloud_session) await pull_cloud_state(true);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && cloud_session) pull_cloud_state(false);
+    });
+  }
+
+  function find_dish(id) { return state.dishes.find(x => x.id === id) || null; }
+
+  function find_dish_by_name(name) { return state.dishes.find(x => x.name === name) || null; }
+
+  // 今日の日付ラベル（例：12/25（金））
+  function today_label() {
+    const t = new Date();
+    const wd = ['日', '月', '火', '水', '木', '金', '土'][t.getDay()];
+    return `${t.getMonth() + 1}/${t.getDate()}（${wd}）`;
+  }
+
+  // 前日から回ってきた料理（0〜2品）
+  function carried_in(d) {
+    if (d < 1) return [];
+    const prev = state.plan[d - 1];
+    return prev.carry.map(i => find_dish(prev.dishes[i])).filter(Boolean);
+  }
+
+  // HTMLに埋め込む文字を安全にする
+  function esc(text) {
+    return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  // 今日のメニューを、今週の献立 → 履歴 の順で探す
+  function find_today_menu() {
+    const label = today_label();
+    const idx = DAY_NAMES.findIndex((_, d) => `${day_date(d)}（${DAY_NAMES[d]}）` === label);
+    if (idx >= 0) {
+      const own = state.plan[idx].dishes.map(find_dish).filter(Boolean).map(dish => ({ dish, name: dish.name, url: dish.url, carried: false }));
+      const inn = carried_in(idx).map(dish => ({ dish, name: dish.name, url: dish.url, carried: true }));
+      if (own.length + inn.length > 0) return { label, from_history: false, items: [...inn, ...own] };
+    }
+    for (const week of state.history) {
+      const hit = week.days.find(x => x.label === label);
+      if (!hit) continue;
+      const to_item = (name, carried) => {
+        const dish = find_dish_by_name(name);
+        return { dish, name, url: (dish && dish.url) || (hit.urls && hit.urls[name]) || '', carried };
+      };
+      const items = [...(hit.carried || []).map(n => to_item(n, true)), ...hit.names.map(n => to_item(n, false))];
+      if (items.length > 0) return { label, from_history: true, items };
+    }
+    return null;
+  }
+
+  // 今日のメニューカード（金曜日に来週の献立を作ったあとも、今日のレシピリンクを残す）
+  function render_today_card() {
+    const today = find_today_menu();
+    if (!today) return '';
+    const note = today.from_history ? '<span class="today_note">履歴から表示中</span>' : '';
+    const items = today.items.map(item => {
+      const thumb = thumb_html(item.dish);
+      const tag = item.carried ? '<span class="today_tag">昨日から</span>' : '';
+      const link = !item.carried && /^https?:\/\//.test(item.url)
+        ? `<a class="today_link" href="${esc(item.url)}" target="_blank" rel="noopener">レシピを開く</a>` : '';
+      return `<div class="today_item">${thumb}<div>${tag}<span class="today_name">${esc(item.name)}</span></div>${link}</div>`;
+    }).join('');
+    return `<section class="today_card"><div class="today_head">`
+      + `<div class="today_title"><span class="today_pill">今日</span>${esc(today.label)}のメニュー</div>${note}`
+      + `</div><div class="today_list">${items}</div></section>`;
+  }
+
+  // ===== 献立タブ =====
+  function render_plan() {
+    const cards = DAY_NAMES.map((_, d) => render_day(d)).join('');
+    const start = '<div class="card"><div class="field"><span>今週の土曜日（買い物の日）</span>'
+      + `<input type="date" data-act="start" value="${state.start_date}"></div></div>`;
+    // 料理が1つも無いときだけ案内を出す（使い方の説明は menu_app/rules.md にまとめている）
+    const hint = state.dishes.length === 0 ? '<p class="hint">まず「料理」タブで料理を登録してください。</p>' : '';
+    const btns = '<div class="plan_btns"><button class="danger" data-act="clear_plan">献立をクリア（履歴には残さない）</button>'
+      + '<button class="danger" data-act="reset_week">新しい週を始める（履歴に残して献立を空にする）</button></div>';
+    // パソコンでは左（plan_side）と右（plan_days）に分ける。スマホでは今までどおり上から順に並ぶ
+    return render_today_card()
+      + `<div class="plan_layout"><div class="plan_side" id="plan_side">${start}${render_suggest()}${hint}${render_tray()}</div>`
+      + `<div class="plan_days">${cards}${btns}</div></div>`;
+  }
+
+  function render_day(d) {
+    const plan = state.plan[d];
+    const inn = carried_in(d);
+    // 汁物（大）は「品数」に数えない
+    const total = plan.dishes.filter((id, i) => id && i !== soup_index(d)).length + inn.length;
+    const title = `${day_date(d)}（${DAY_NAMES[d]}）` + (d === 0 ? ' 鍋' : '');
+    const carried = inn
+      .map(x => `<div class="carried${is_candidate(x) ? '' : ' off'}">昨日から：${esc(x.name)} ${recipe_link(x, 'レシピ')}</div>`)
+      .join('');
+    const slots = plan.dishes.map((id, i) => render_slot(d, i, id)).join('');
+    const extra = d === 1 ? '<div class="note">＋ ごはん</div>' : '';
+    // slots の囲み：パソコンでは主菜と副菜を横に並べる（スマホでは今までどおり縦）
+    return `<section class="card"><h2>${title}<span class="count">${total}品</span></h2>${carried}`
+      + `<div class="slots">${slots}</div>${extra}${day_checks(d)}</section>`;
+  }
+
+  // 献立に置かれている料理の id の一覧（同じ料理を2回置かないための確認に使う）
+  function placed_ids() {
+    return new Set(state.plan.flatMap(plan => plan.dishes).filter(Boolean));
+  }
+
+  // 料理置き場：「献立に出す」にチェックした料理のカード。置き済みの料理は薄く表示してドラッグできない
+  function render_tray() {
+    const placed = placed_ids();
+    const recent = last_week_names(); // 前回の週に使った料理には印を付ける
+    const list = state.dishes.filter(x => is_candidate(x) && in_role(x, plan_filter));
+    const chips = [['all', '全部'], ...ROLES].map(([key, label]) =>
+      `<button class="chip_btn${key === plan_filter ? ' on' : ''}" data-act="plan_filter" data-role="${key}">${label}</button>`).join('');
+    const cards = list.map(x => {
+      const done = placed.has(x.id);
+      const tag = done ? '（配置済み）' : (recent.has(x.name) ? '（前回）' : '');
+      const drag = done ? '' : ` draggable="true" data-drag="tray" data-id="${x.id}"`;
+      return `<div class="drag_item${done ? ' placed' : ''}"${drag}>${thumb_html(x)}<span>${esc(x.name)}<small>${tag}</small></span></div>`;
+    }).join('');
+    const empty = state.dishes.some(is_candidate)
+      ? '<p class="hint">この分類の料理はありません。</p>'
+      : '<p class="hint">「料理」タブで、使いたい料理の「献立に出す」にチェックを付けてください。</p>';
+    return `<div class="tray" id="tray" data-drop="tray"><h2>献立に出す料理<span class="count">${list.length}件</span></h2>`
+      + `<div class="filters">${chips}</div><div class="tray_list">${cards || empty}</div></div>`;
+  }
+
+  // 1つの枠。料理があればドラッグで動かせて、空ならドロップ先として待つ
+  function render_slot(d, i, id) {
+    const is_soup = i === soup_index(d);
+    // 見出しは丸の中に一文字（主・副・汁・鍋）。色は役割ごとに変える
+    const role = slot_role(d, i);
+    const badge = { main: '主', side: '副', soup: '汁', nabe: '鍋' }[role];
+    const label = `<span class="slot_badge b_${role}" title="${slot_name(d, i)}">${badge}</span>`;
+    const dish = find_dish(id);
+    const on = state.plan[d].carry.includes(i) ? ' on' : '';
+    const carry = dish && can_carry(d) && !is_soup
+      ? `<button class="carry${on}" data-act="carry" data-d="${d}" data-i="${i}">明日に回す</button>`
+      : '';
+    const drop = ` data-drop="slot" data-d="${d}" data-i="${i}"`;
+    const box = dish
+      ? `<div class="slot_drop filled${is_candidate(dish) ? '' : ' off'}" draggable="true" data-drag="slot"${drop}>${thumb_html(dish)}`
+        + `<span class="slot_name">${esc(dish.name)}</span>`
+        + `${recipe_link(dish, 'レシピ')}<button class="x_btn" data-act="remove_slot" data-d="${d}" data-i="${i}" title="外す">×</button></div>`
+      : `<div class="slot_drop"${drop}>ここにドロップ</div>`;
+    return `<div class="slot">${label}${box}${carry}</div>`;
+  }
+
+  // ===== 味・緑黄色野菜の判定 =====
+  // 文字（料理名や材料）に、一覧の言葉が入っているか（カタカナ・ひらがなの違いは無視）
+  function has_word(text, words) {
+    const t = norm_text(text);
+    return words.some(w => t.includes(norm_text(w)));
+  }
+
+  // 自動で推測した味（分からなければ ''）。料理名を先に見て、無ければ材料を見る
+  function guess_flavor(dish) {
+    for (const text of [dish.name, dish.ingredients || '']) {
+      const hit = FLAVOR_WORDS.find(([, words]) => has_word(text, words));
+      if (hit) return hit[0];
+    }
+    return '';
+  }
+
+  // 料理の味。自分で選んだ味があればそれを使う
+  function flavor_of(dish) {
+    if (!dish) return '';
+    return dish.flavor || guess_flavor(dish);
+  }
+
+  function flavor_label(key) {
+    const hit = FLAVORS.find(([k]) => k === key);
+    return hit ? hit[1] : '';
+  }
+
+  // 料理に入っている緑黄色野菜の名前の一覧（「なし」を選んだら空、「あり」で見つからなければ ['あり']）
+  function green_veg_of(dish) {
+    if (!dish || dish.green === 'no') return [];
+    const text = dish.name + '\n' + (dish.ingredients || '');
+    const found = GREEN_VEG.filter(([, words]) => has_word(text, words)).map(([label]) => label);
+    if (dish.green === 'yes' && found.length === 0) return ['あり'];
+    return found;
+  }
+
+  // その日（日〜金）の確認：緑黄色野菜があるか、主菜と副菜が同じ味になっていないか
+  function day_checks(d) {
+    if (d === 0) return ''; // 土曜は鍋だけなので確認しない
+    const plan = state.plan[d];
+    const main = find_dish(plan.dishes[0]);
+    const side = find_dish(plan.dishes[1]);
+    if (!main && !side) return '';
+    const notes = [];
+    const veg = [...new Set([main, side, ...carried_in(d)].flatMap(x => green_veg_of(x)))];
+    if (veg.length > 0) notes.push(`<span class="ok">緑黄色野菜：${esc(veg.join('・'))}</span>`);
+    else if (main && side) notes.push('<span class="warn">⚠ 緑黄色野菜がありません</span>');
+    const f = main && side ? flavor_of(main) : '';
+    if (f && f === flavor_of(side)) notes.push(`<span class="warn">⚠ 主菜と副菜が同じ味（${esc(flavor_label(f))}）</span>`);
+    return notes.length > 0 ? `<div class="checks">${notes.join('')}</div>` : '';
+  }
+
+  // ===== 献立の提案 =====
+  function render_suggest() {
+    const note = suggest_note ? `<p class="note suggest_note">${esc(suggest_note)}</p>` : '';
+    // 提案のルールの説明は menu_app/rules.md にまとめている
+    return '<section class="card"><button class="primary mt_0" data-act="suggest">献立を提案する</button>'
+      + note + '</section>';
+  }
+
+  // 並びをばらばらにする（押すたびに違う提案にするため）
+  function shuffle(list) {
+    const a = [...list];
+    for (let k = a.length - 1; k > 0; k--) {
+      const j = Math.floor(Math.random() * (k + 1));
+      [a[k], a[j]] = [a[j], a[k]];
+    }
+    return a;
+  }
+
+  // 提案に使える料理：役割が合い、先週にも今週の献立にも無い料理
+  function suggest_pool(role) {
+    const recent = last_week_names();
+    const placed = placed_ids();
+    return shuffle(state.dishes.filter(x => x.role === role && !placed.has(x.id) && !recent.has(x.name)));
+  }
+
+  // 主菜と副菜の組み合わせの点数：緑黄色野菜があれば +20、味が違えば +10（満点は30）
+  // 緑黄色野菜の料理を1日に2品使うと -1（後の日に残すため）
+  const BEST_SCORE = 30;
+  function pair_score(main, side, d) {
+    const is_green = x => green_veg_of(x).length > 0;
+    const with_veg = [main, side, ...carried_in(d)].some(is_green);
+    const f = flavor_of(main);
+    const diff = !f || f !== flavor_of(side);
+    const waste = is_green(main) && is_green(side) ? 1 : 0;
+    return (with_veg ? 20 : 0) + (diff ? 10 : 0) - waste;
+  }
+
+  // 1日分の主菜・副菜の空いた枠を、いちばん点数の高い組み合わせで埋める
+  function suggest_day(d, pools) {
+    const plan = state.plan[d];
+    const choices = (i, pool) => (plan.dishes[i] ? [find_dish(plan.dishes[i])] : (pool.length > 0 ? pool : [null]));
+    const mains = choices(0, pools.main);
+    const sides = choices(1, pools.side);
+    let best = [null, null];
+    let best_score = -1;
+    for (const main of mains) {
+      for (const side of sides) {
+        const score = pair_score(main, side, d);
+        if (score > best_score) { best = [main, side]; best_score = score; }
+        if (best_score === BEST_SCORE) break;
+      }
+      if (best_score === BEST_SCORE) break;
+    }
+    [[0, pools.main], [1, pools.side]].forEach(([i, pool]) => {
+      const dish = best[i];
+      if (plan.dishes[i] || !dish) return;
+      plan.dishes[i] = dish.id;
+      pool.splice(pool.indexOf(dish), 1); // 同じ料理を別の日に使わない
+    });
+  }
+
+  // 献立の気になる点の数（緑黄色野菜が無い日は2、主菜と副菜が同じ味の日は1、空いた枠は3）
+  function plan_problems() {
+    return state.plan.reduce((n, plan, d) => {
+      n += plan.dishes.filter(id => !id).length * 3;
+      if (d === 0) return n;
+      const main = find_dish(plan.dishes[0]);
+      const side = find_dish(plan.dishes[1]);
+      if (![main, side, ...carried_in(d)].some(x => green_veg_of(x).length > 0)) n += 2;
+      if (flavor_of(main) && flavor_of(main) === flavor_of(side)) n += 1;
+      return n;
+    }, 0);
+  }
+
+  // 空いている枠に提案を入れる。何回か作り直して、気になる点がいちばん少ない献立を選ぶ
+  function suggest_plan() {
+    const before = JSON.stringify(state.plan);
+    let best = null;
+    let best_count = Infinity;
+    for (let k = 0; k < 30 && best_count > 0; k++) {
+      state.plan = JSON.parse(before);
+      suggest_once();
+      const count = plan_problems();
+      if (count < best_count) { best = state.plan; best_count = count; }
+    }
+    state.plan = best;
+    // 献立に入った料理には「献立に出す」のチェックを付けて、上の料理置き場にもカードを出す
+    // 先週の料理はチェックを外す（自分で今週の枠に置いた料理は残す）
+    const placed = placed_ids();
+    const recent = last_week_names();
+    state.dishes.forEach(dish => {
+      if (placed.has(dish.id)) dish.candidate = true;
+      else if (recent.has(dish.name)) dish.candidate = false;
+    });
+    const empty = state.plan.reduce((n, plan) => n + plan.dishes.filter(id => !id).length, 0);
+    suggest_note = empty === 0
+      ? '空いていた枠に提案を入れました。'
+      : `料理が足りず、${empty}枠が空いています。「料理」タブで、役割（主菜・副菜・汁物・鍋）を付けた料理を増やしてください。`;
+  }
+
+  // 1回分の提案（置いてある料理はそのまま）
+  function suggest_once() {
+    const pools = {};
+    ['main', 'side', 'soup', 'nabe'].forEach(role => { pools[role] = suggest_pool(role); });
+    state.plan.forEach((plan, d) => {
+      if (d >= 1) suggest_day(d, pools);
+      plan.dishes.forEach((id, i) => { // 土曜の鍋・日曜の汁物（大）
+        const role = slot_role(d, i);
+        if (!id && (role === 'nabe' || role === 'soup') && pools[role].length > 0) plan.dishes[i] = pools[role].shift().id;
+      });
+    });
+  }
+
+  // ===== ドラッグ＆ドロップ =====
+  // 枠の中身を入れ替えるときに、「明日に回す」の印も一緒に動かす
+  function set_carry(d, i, on) {
+    const plan = state.plan[d];
+    plan.carry = plan.carry.filter(x => x !== i);
+    if (on) plan.carry.push(i);
+  }
+
+  // 回せない枠（料理が無い・土曜・汁物大）の「明日に回す」の印を消す
+  function clean_carry() {
+    state.plan.forEach((plan, d) => {
+      plan.carry = plan.carry.filter(i => plan.dishes[i] && can_carry(d) && i !== soup_index(d));
+    });
+  }
+
+  // 料理を枠 (d, i) に置く。置き場からなら置き換え、枠からなら入れ替え。同じ料理は2つに増やさない
+  function drop_on_slot(src, d, i) {
+    const plan = state.plan[d];
+    if (src.d !== undefined) { // 枠から枠へ：入れ替え
+      if (src.d === d && src.i === i) return;
+      const from = state.plan[src.d];
+      const was_from = from.carry.includes(src.i);
+      const was_to = plan.carry.includes(i);
+      [from.dishes[src.i], plan.dishes[i]] = [plan.dishes[i], from.dishes[src.i]];
+      set_carry(src.d, src.i, was_to);
+      set_carry(d, i, was_from);
+    } else { // 置き場から：すでに別の枠にあれば外してから置く
+      if (placed_ids().has(src.id)) return;
+      plan.dishes[i] = src.id;
+      set_carry(d, i, false);
+    }
+    clean_carry();
+  }
+
+  // 枠の料理を外して、置き場に戻す
+  function remove_from_slot(d, i) {
+    state.plan[d].dishes[i] = null;
+    clean_carry();
+  }
+
+  // ===== 料理タブ =====
+  function render_dishes() {
+    const dish = find_dish(editing_id) || { kind: 'own', role: 'main', name: '', url: '', ingredients: '' };
+    const roles = [['', '未設定'], ...ROLES]
+      .map(([key, label]) => `<option value="${key}"${key === (dish.role || '') ? ' selected' : ''}>${label}</option>`)
+      .join('');
+    const kinds = Object.keys(KIND_LABELS)
+      .map(k => `<option value="${k}"${k === dish.kind ? ' selected' : ''}>${KIND_LABELS[k]}</option>`)
+      .join('');
+    const list = render_dish_list();
+    return `<div class="dish_layout"><section class="card dish_form" id="dish_form"><h2>${editing_id ? '料理を編集' : '料理を登録'}</h2>`
+      + render_import_field()
+      + `<div class="field"><span>種類</span><select id="f_kind">${kinds}</select></div>`
+      + `<div class="field"><span>役割（献立の枠の選択肢を絞り込みます）</span><select id="f_role">${roles}</select></div>`
+      + render_taste_fields(dish)
+      + `<label class="dish_check dish_check_form"><input type="checkbox" id="f_candidate"${editing_id && is_candidate(dish) ? ' checked' : ''}>献立に出す</label>`
+      + `<div class="field"><span>料理名</span><input type="text" id="f_name" value="${esc(dish.name)}"></div>`
+      + `<div class="field"><span>レシピのURL（任意）</span><input type="text" id="f_url" value="${esc(dish.url)}" placeholder="InstagramやYouTubeのリンク"></div>`
+      + `<div class="field"><span>レシピ画像（任意。YouTubeのURLがあれば自動で出ます）</span>`
+      + `<input type="file" id="f_img" accept="image/*" data-act="img_pick">`
+      + `<div id="f_preview">${preview_html()}</div>`
+      + `<button type="button" class="small img_clear_btn" data-act="img_clear">画像を外す</button></div>`
+      + `<div class="field"><span>材料（任意・自分で作る料理のみ）1行に1つ</span>`
+      + `<textarea id="f_ing" placeholder="玉ねぎ 2個&#10;鶏もも肉 300g">${esc(dish.ingredients)}</textarea></div>`
+      // 買うもののチェック欄（説明は menu_app/rules.md にまとめている）
+      + `<div class="field"><div id="f_buy">${render_buy_list(dish.ingredients)}</div></div>`
+      + `<button class="primary" data-act="save_dish">保存</button>`
+      + (editing_id ? '<button class="danger" data-act="cancel_edit">編集をやめる</button>' : '')
+      + `</section><div class="dish_list_col"><h2 class="list_title">登録した料理<span class="count">${state.dishes.length}件</span></h2>`
+      + `<div class="search_box"><input type="search" id="dish_search" placeholder="材料で検索（例：鶏肉　複数なら空白で区切る）" value="${esc(dish_search)}"></div>`
+      + '<div class="filters"><button class="chip_btn" data-act="clear_candidates">「献立に出す」を全部外す</button></div>'
+      + `<div class="filters" id="dish_filters">${render_filter_chips()}</div>`
+      + `<div class="dish_grid" id="dish_list">${list}</div></div></div>`;
+  }
+
+  // レシピの取り込み欄（Claudeが作ったレシピの文章を貼り付ける。書き方は menu_app/rules.md）
+  function render_import_field() {
+    return `<details class="import_box"><summary>レシピを貼り付けて入力</summary>`
+      + `<textarea id="f_import" placeholder="料理名：鶏の照り焼き&#10;役割：主菜&#10;URL：https://…&#10;材料：&#10;鶏もも肉 300g"></textarea>`
+      + `<button type="button" class="small" data-act="import_recipe">フォームに入れる</button></details>`;
+  }
+
+  // 貼り付けた文章を「料理名・役割・URL・材料」に分ける
+  function parse_recipe_text(text) {
+    const result = { name: '', role: '', url: '', ingredients: [] };
+    let in_ing = false;
+    text.split('\n').forEach(raw => {
+      const line = raw.trim();
+      if (!line) return;
+      const m = line.match(/^(料理名|役割|URL|url|材料)\s*[：:]\s*(.*)$/);
+      if (!m) {
+        if (in_ing) result.ingredients.push(line.replace(/^[・\-*]\s*/, ''));
+        return;
+      }
+      const [, key, value] = m;
+      in_ing = key === '材料';
+      if (key === '料理名') result.name = value;
+      else if (key === '役割') result.role = (ROLES.find(([, label]) => label === value) || [''])[0];
+      else if (key === '材料') { if (value) result.ingredients.push(value); }
+      else result.url = value;
+    });
+    return result;
+  }
+
+  // 取り込んだ内容をフォームに入れる（保存はまだしない。確認してから「保存」を押す）
+  function import_recipe() {
+    const recipe = parse_recipe_text(document.getElementById('f_import').value);
+    if (!recipe.name) { alert('「料理名：」の行が見つかりません'); return; }
+    const ing = recipe.ingredients.join('\n');
+    document.getElementById('f_kind').value = 'own';
+    document.getElementById('f_name').value = recipe.name;
+    document.getElementById('f_url').value = recipe.url;
+    document.getElementById('f_ing').value = ing;
+    document.getElementById('f_buy').innerHTML = render_buy_list(ing);
+    if (recipe.role) document.getElementById('f_role').value = recipe.role;
+    document.getElementById('f_import').value = '';
+    document.querySelector('.import_box').open = false;
+  }
+
+  // 味と緑黄色野菜の欄（「自動」なら料理名・材料から判定する。提案で使う）
+  function render_taste_fields(dish) {
+    const option = ([key, label], now) => `<option value="${key}"${key === (now || '') ? ' selected' : ''}>${label}</option>`;
+    const flavors = [['', '自動（料理名・材料から判定）'], ...FLAVORS].map(x => option(x, dish.flavor)).join('');
+    const greens = [['', '自動（料理名・材料から判定）'], ['yes', 'あり'], ['no', 'なし']].map(x => option(x, dish.green)).join('');
+    return `<div class="field"><span>味（主菜と副菜が同じ味にならないように使います）</span><select id="f_flavor">${flavors}</select></div>`
+      + `<div class="field"><span>緑黄色野菜</span><select id="f_green">${greens}</select></div>`;
+  }
+
+  function guess_category(name) {
+    const hit = CATEGORY_WORDS.find(([, words]) => words.some(w => name.includes(w)));
+    return hit ? hit[0] : 'other';
+  }
+
+  // 種類を覚えるための名前。先頭の「・」や、「：」「（」「空白」以降を取り除く
+  // 例：「・青じそ：3〜」→「青じそ」
+  function category_key(name) {
+    const key = name.replace(/^[\s・●○■□\-*]+/, '').split(/[：:（(\s]/)[0];
+    return key || name;
+  }
+
+  // 自分で選んだ種類があればそれを、なければ推測した種類を返す
+  function category_of(name) {
+    return state.categories[category_key(name)] || guess_category(name);
+  }
+
+  // 材料の種類を選ぶ欄（料理タブと、買い物タブの手入力で使う）
+  function render_cat_select(name, class_name) {
+    const cat = category_of(name);
+    const options = CATEGORIES
+      .map(([key, label]) => `<option value="${key}"${key === cat ? ' selected' : ''}>${label}</option>`)
+      .join('');
+    return `<select class="${class_name}" data-act="cat" data-name="${esc(name)}" aria-label="${esc(name)}の種類">${options}</select>`;
+  }
+
+  // 材料の入力欄から「買う」チェックの一覧を作る
+  function render_buy_list(text) {
+    const lines = text.split('\n').filter(l => l.trim());
+    // 名前 → 入力した1行の文字（表示用）。チェックは名前ごとに保存する
+    const labels = new Map();
+    lines.forEach(line => {
+      const name = parse_ingredient(line).name;
+      if (!labels.has(name)) labels.set(name, line.trim());
+    });
+    if (labels.size === 0) return ''; // 材料が無いときは何も出さない
+    return [...labels].map(([name, label]) => {
+      const on = state.buy.includes(name) ? ' checked' : '';
+      return `<div class="item"><label class="buy_label"><input type="checkbox" data-act="buy" data-name="${esc(name)}"${on}>`
+        + `<span>${esc(label)}</span></label>${render_cat_select(name, 'cat_select')}</div>`;
+    }).join('');
+  }
+
+  function toggle_buy(name, is_buy) {
+    state.buy = state.buy.filter(x => x !== name);
+    if (is_buy) state.buy.push(name);
+  }
+
+  // 料理が、表示の分類（全部・役割・未設定）に当てはまるか
+  function in_role(dish, key) {
+    if (key === 'all') return true;
+    if (key === 'none') return !dish.role;
+    return dish.role === key;
+  }
+
+  function render_filter_chips() {
+    return [['all', '全部'], ...ROLES, ['none', '未設定']].map(([key, label]) => {
+      const count = state.dishes.filter(x => in_role(x, key)).length;
+      if (key === 'none' && count === 0 && dish_filter !== 'none') return ''; // 未設定が無ければ出さない
+      return `<button class="chip_btn${key === dish_filter ? ' on' : ''}" data-act="filter" data-role="${key}">${label} ${count}</button>`;
+    }).join('');
+  }
+
+  // 検索用に文字をそろえる（全角・半角、カタカナ・ひらがな、大文字・小文字の違いを無くす）
+  function norm_text(text) {
+    return String(text).normalize('NFKC').toLowerCase()
+      .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  }
+
+  // 検索ことば（空白区切り）。空なら空の一覧
+  function search_terms() {
+    return norm_text(dish_search).split(/\s+/).filter(Boolean);
+  }
+
+  // 全部のことばが、材料か料理名に含まれるか（検索が空なら true）
+  function dish_matches(dish) {
+    const terms = search_terms();
+    if (terms.length === 0) return true;
+    const text = norm_text(dish.name + '\n' + (dish.ingredients || ''));
+    return terms.every(t => text.includes(t));
+  }
+
+  // 検索にかかった材料の行（カードに表示して、なぜ出たか分かるようにする）
+  function matched_lines(dish) {
+    const terms = search_terms();
+    if (terms.length === 0) return [];
+    return (dish.ingredients || '').split('\n').map(l => l.trim())
+      .filter(l => l && terms.some(t => norm_text(l).includes(t)));
+  }
+
+  function render_dish_list() {
+    if (state.dishes.length === 0) return '<p class="hint">まだ料理がありません。</p>';
+    const rows = state.dishes.filter(x => in_role(x, dish_filter) && dish_matches(x)).map(render_dish_row).join('');
+    if (rows) return rows;
+    return `<p class="hint">${dish_search.trim() ? '検索に合う料理はありません。' : 'この分類の料理はありません。'}</p>`;
+  }
+
+  // 分類を切り替える（入力中のフォームを消さないよう、一覧だけ描き直す）
+  function set_dish_filter(key) {
+    dish_filter = key;
+    document.getElementById('dish_filters').innerHTML = render_filter_chips();
+    document.getElementById('dish_list').innerHTML = render_dish_list();
+  }
+
+  // カードの大きな写真（画像もYouTubeのURLもなければ「写真なし」の枠）
+  function card_photo(dish) {
+    const src = dish_image_url(dish, 'hqdefault');
+    if (!src) return '<div class="dish_photo none">写真なし</div>';
+    return `<img class="dish_photo" src="${esc(src)}" alt="" onerror="this.remove()">`;
+  }
+
+  // カードに出す味と緑黄色野菜（自動の判定が違っていたら、編集で直せるように見せる）
+  function taste_note(dish) {
+    const f = flavor_of(dish);
+    const taste = `味：${f ? flavor_label(f) : '不明'}${dish.flavor ? '' : '（自動）'}`;
+    const veg = green_veg_of(dish);
+    return `<small>${esc(taste)}／緑黄色野菜：${esc(veg.length > 0 ? veg.join('・') : 'なし')}</small>`;
+  }
+
+  function render_dish_row(dish) {
+    const link = /^https?:\/\//.test(dish.url)
+      ? ` <a href="${esc(dish.url)}" target="_blank" rel="noopener">レシピ</a>` : '';
+    const role = role_label(dish.role) ? role_label(dish.role) + '・' : '';
+    const on = is_candidate(dish);
+    const hits = matched_lines(dish).slice(0, 3);
+    const hit_note = hits.length > 0 ? `<small class="hit_note">材料：${esc(hits.join('、'))}</small>` : '';
+    return `<div class="dish_card${on ? ' on' : ''}">${card_photo(dish)}<div class="dish_body">`
+      + `<label class="dish_check"><input type="checkbox" data-act="candidate" data-id="${dish.id}"${on ? ' checked' : ''}>献立に出す</label>`
+      + `<div class="dish_name">${esc(dish.name)}</div>`
+      + `<small>${role}${KIND_LABELS[dish.kind]}${link}</small>${hit_note}${taste_note(dish)}`
+      + `<div class="dish_btns"><button class="small" data-act="edit" data-id="${dish.id}">編集</button>`
+      + `<button class="small" data-act="delete" data-id="${dish.id}">削除</button></div></div></div>`;
+  }
+
+  // ===== 買い物タブ =====
+  // 材料の入力欄にある、材料の名前の一覧
+  function ingredient_names(text) {
+    return text.split('\n').filter(l => l.trim()).map(l => parse_ingredient(l).name);
+  }
+
+  // 「玉ねぎ 2個」を名前・数・単位に分ける
+  function parse_ingredient(line) {
+    const m = line.trim().match(/^(.+?)\s*([0-9]+(?:\.[0-9]+)?)\s*([^0-9\s]*)$/);
+    if (m) return { name: m[1], qty: parseFloat(m[2]), unit: m[3] };
+    return { name: line.trim(), qty: null, unit: '' };
+  }
+
+  function add_item(items, group, name, qty, unit) {
+    const key = `${group}|${name}|${unit}`;
+    if (!items[key]) items[key] = { key, group, name, unit, qty: null };
+    if (qty !== null) items[key].qty = (items[key].qty || 0) + qty;
+  }
+
+  // 1つの料理から買うものを集める（翌日に回す料理は2日分の量）
+  function collect_items(items, dish, mult) {
+    if (dish.kind !== 'own') {
+      add_item(items, dish.kind, dish.name, null, '');
+      return;
+    }
+    const lines = dish.ingredients.split('\n').filter(l => l.trim());
+    if (lines.length === 0) add_item(items, 'empty', dish.name, null, '');
+    lines.forEach(line => {
+      const g = parse_ingredient(line);
+      if (!state.buy.includes(g.name)) return; // 「買う」にチェックした材料だけ出す
+      add_item(items, 'own', g.name, g.qty === null ? null : g.qty * mult, g.unit);
+    });
+  }
+
+  // 日付（曜日）ごとの買うもの。最後に手入力の分を足す
+  function build_shopping_rows() {
+    const rows = state.plan.map((plan, d) => {
+      const items = {};
+      plan.dishes.forEach((id, i) => {
+        const dish = find_dish(id);
+        if (dish) collect_items(items, dish, plan.carry.includes(i) ? 2 : 1);
+      });
+      return {
+        id: d,
+        label: `${day_date(d)}（${DAY_NAMES[d]}）`,
+        names: plan.dishes.map(id => find_dish(id)).filter(Boolean).map(x => x.name), // その日に作る料理
+        carried: carried_in(d).map(x => x.name), // 昨日から回ってきた料理
+        items: Object.values(items)
+      };
+    });
+    const extra = {};
+    state.extra.forEach(name => add_item(extra, 'extra', name, null, ''));
+    rows.push({ id: 'x', label: '手入力', names: [], carried: [], items: Object.values(extra) });
+    // チェックの保存名は日ごとに分ける（同じ材料が別の日にもあるため）
+    rows.forEach(row => row.items.forEach(item => { item.key = `${row.id}|${item.key}`; }));
+    return rows.filter(row => row.items.length > 0 || row.names.length > 0);
+  }
+
+  // 項目を入れる列：0=野菜、1=肉・魚、2=日配品・その他
+  function column_of(item) {
+    if (item.group !== 'own' && item.group !== 'extra') return 2; // 冷凍・Oisixなどはその他
+    const cat = category_of(item.name);
+    if (cat === 'veg') return 0;
+    return cat === 'meat' || cat === 'fish' ? 1 : 2;
+  }
+
+  // 表の1マスに入る1項目（色の帯は材料の種類）
+  function render_cell_item(item, with_delete = true) {
+    const qty = item.qty === null ? '' : ` ${+item.qty.toFixed(2)}${item.unit}`;
+    const own = item.group === 'own' || item.group === 'extra';
+    const cat = own ? category_of(item.name) : 'other';
+    const text = (GROUP_PREFIX[item.group] || '') + item.name + qty;
+    // 手入力の項目は、種類の変更と削除ができる（書き出すスマホ用ページには出さない）
+    const editable = with_delete && item.group === 'extra';
+    const tools = editable
+      ? `<button class="x_btn" data-act="del_extra" data-name="${esc(item.name)}">×</button>`
+        + render_cat_select(item.name, 'cell_cat')
+      : '';
+    return `<div class="cell_item c_${cat}${editable ? ' has_cat' : ''}"><span>${esc(text)}</span>${tools}</div>`;
+  }
+
+  // 表の1行（日付 ＋ 3つの列）
+  function render_shopping_row(row, with_delete = true) {
+    const cols = [[], [], []];
+    row.items.forEach(item => cols[column_of(item)].push(render_cell_item(item, with_delete)));
+    const carried = row.carried.length > 0 ? ` ＋昨日から：${row.carried.join('・')}` : '';
+    return `<div class="sh_day"><b>${esc(row.label)}</b> ${esc(row.names.join('・') + carried)}</div>`
+      + cols.map(cells => `<div class="sh_cell">${cells.join('')}</div>`).join('');
+  }
+
+  function render_shopping() {
+    const rows = build_shopping_rows();
+    const form = '<button class="primary" data-act="export_phone">スマホ用ページを書き出す</button>'
+      + '<p class="hint">iPhoneで見る用の1ファイル（menu_phone.html）を保存します。</p>'
+      + '<div class="add_row"><input type="text" id="f_extra" placeholder="手入力で追加（例：牛乳）">'
+      + '<button data-act="add_extra">追加</button></div>';
+    if (rows.length === 0) return form + '<p class="hint">献立に料理を入れると、ここに買い物リストが出ます。</p>';
+    const legend = '<div class="legend">'
+      + CATEGORIES.map(([key, label]) => `<b class="chip c_${key}">${label}</b>`).join('') + '</div>';
+    const head = SHOPPING_COLUMNS
+      .map((title, i) => `<div class="sh_head h${i + 1}">${title}</div>`).join('');
+    const clear = state.extra.length > 0
+      ? '<button class="danger" data-act="clear_extra">手入力の買い物をクリア</button>' : '';
+    return form + legend + `<div class="sh_grid">${head}${rows.map(row => render_shopping_row(row)).join('')}</div>` + clear;
+  }
+
+  // ===== スマホ用ページの書き出し =====
+  // 書き出すページだけに使う見た目（アプリ本体の見た目に足す）
+  const PHONE_CSS = `
+    .pnav { display: flex; gap: 6px; padding: 4px; background: var(--surface); border-radius: 12px; margin-bottom: 14px; }
+    .pnav a { flex: 1; text-align: center; padding: 9px; background: var(--card); border-radius: 9px; color: var(--text); font-size: 13px; font-weight: 600; text-decoration: none; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .pdish { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+    .pdish img { width: 92px; height: 68px; object-fit: cover; border-radius: 10px; flex-shrink: 0; }
+    .pbody { flex: 1; min-width: 0; }
+    .ptag { font-size: 11px; color: var(--sub); font-weight: 500; }
+    .pname { font-weight: 700; font-size: 14px; }
+    .plink { display: inline-block; margin-top: 6px; padding: 6px 14px; background: var(--main); color: #fff; border-radius: 9px; font-size: 12px; font-weight: 600; text-decoration: none; }
+    .pmemo { white-space: pre-wrap; font-family: inherit; font-size: 12px; margin: 6px 0 0; color: var(--sub); line-height: 1.5; }
+  `;
+
+  // 枠の名前（献立の枠の見出しと同じ）
+  function slot_name(d, i) {
+    if (d === 0) return '鍋';
+    if (i === soup_index(d)) return '汁物（大）';
+    return i === 0 ? '主菜' : '副菜';
+  }
+
+  // 料理1つ分（写真・レシピのリンク・材料のメモ）
+  function phone_dish_html(dish, label, carry_on) {
+    const src = dish_image_url(dish, 'mqdefault');
+    const photo = src ? `<img src="${esc(src)}" alt="">` : '';
+    const link = /^https?:\/\//.test(dish.url)
+      ? `<a class="plink" href="${esc(dish.url)}" target="_blank" rel="noopener">レシピを開く</a>` : '';
+    const memo = (dish.ingredients || '').trim()
+      ? `<pre class="pmemo">${esc(dish.ingredients.trim())}</pre>` : '';
+    const carry = carry_on ? '（明日に回す）' : '';
+    return `<div class="pdish">${photo}<div class="pbody"><div class="ptag">${label}${carry}</div>`
+      + `<div class="pname">${esc(dish.name)}</div>${link}${memo}</div></div>`;
+  }
+
+  // 1日分の献立
+  function phone_day_html(d) {
+    const plan = state.plan[d];
+    const dishes = plan.dishes.map((id, i) => ({ dish: find_dish(id), i })).filter(x => x.dish);
+    const carried = carried_in(d);
+    if (dishes.length === 0 && carried.length === 0) return '';
+    const title = `${day_date(d)}（${DAY_NAMES[d]}）` + (d === 0 ? ' 鍋' : '');
+    const inn = carried
+      .map(x => `<div class="carried">昨日から：${esc(x.name)} ${recipe_link(x, 'レシピ')}</div>`)
+      .join('');
+    const body = dishes
+      .map(({ dish, i }) => phone_dish_html(dish, slot_name(d, i), plan.carry.includes(i)))
+      .join('');
+    return `<section class="card"><h2>${title}</h2>${inn}${body}</section>`;
+  }
+
+  // iPhoneで見る用の、操作のない1枚のページ（買い物リスト＋献立とレシピ）
+  function build_phone_html() {
+    const now = new Date();
+    const stamp = `${now.getMonth() + 1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const rows = build_shopping_rows();
+    const head = SHOPPING_COLUMNS.map((t, i) => `<div class="sh_head h${i + 1}">${t}</div>`).join('');
+    const shopping = rows.length > 0
+      ? `<div class="sh_grid">${head}${rows.map(row => render_shopping_row(row, false)).join('')}</div>`
+      : '<p class="hint">買い物リストはありません。</p>';
+    const days = DAY_NAMES.map((_, d) => phone_day_html(d)).join('') || '<p class="hint">献立がありません。</p>';
+    const css = document.querySelector('style').textContent + PHONE_CSS;
+    return '<!doctype html><html lang="ja"><head><meta charset="utf-8">'
+      + '<meta name="viewport" content="width=device-width, initial-scale=1">'
+      + `<title>献立 ${day_date(0)}〜</title><style>${css}</style></head><body><main>`
+      + `<p class="hint">書き出し：${stamp}</p>`
+      + '<div class="pnav"><a href="#shopping">買い物</a><a href="#menu">献立・レシピ</a></div>'
+      + `<h2 id="shopping">買い物リスト</h2>${shopping}`
+      + `<h2 id="menu" style="margin-top:24px">献立・レシピ</h2>${days}</main></body></html>`;
+  }
+
+  // ファイルとして保存する（Macの「ダウンロード」フォルダに入る）
+  function export_phone_page() {
+    const blob = new Blob([build_phone_html()], { type: 'text/html' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'menu_phone.html';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  // ===== 履歴タブ =====
+  // 前回の週に使った料理名の一覧
+  function last_week_names() {
+    const last = state.history[0];
+    return new Set(last ? last.days.flatMap(x => x.names) : []);
+  }
+
+  // 履歴の料理名（レシピURLがあれば料理名自体を下線リンクにする）
+  function render_history_dish(name, urls) {
+    const dish = find_dish_by_name(name);
+    const url = (dish && dish.url) || (urls && urls[name]) || '';
+    if (/^https?:\/\//.test(url)) {
+      return `<span class="hist_dish"><a class="hist_link" href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a></span>`;
+    }
+    return `<span class="hist_dish">${esc(name)}</span>`;
+  }
+
+  // データのバックアップ・復元カード（パソコン↔iPhone引っ越しや万が一の控えに使う）
+  function render_backup_card() {
+    return '<section class="card backup_card"><h2>データのバックアップ・復元</h2>'
+      + '<p class="hint">登録した料理・献立・履歴・写真を1つのファイルに保存したり、元に戻したりできます。</p>'
+      + '<div class="backup_btns">'
+      + '<button class="primary" data-act="export_backup">バックアップを保存</button>'
+      + '<label class="backup_label">バックアップから復元<input type="file" accept=".json,application/json" data-act="import_backup"></label>'
+      + '</div></section>';
+  }
+
+  // 全料理の画像を集める（IndexedDB と古い localStorage の両方から取得）
+  function collect_all_images() {
+    const images = {};
+    state.dishes.forEach(dish => {
+      const url = get_image(dish.id);
+      if (url) images[dish.id] = url;
+    });
+    return images;
+  }
+
+  // バックアップをJSONファイルとして保存する
+  function export_backup() {
+    const payload = { version: 1, exported_at: new Date().toISOString(), state, images: collect_all_images() };
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const link = document.createElement('a');
+    const stamp = to_iso(new Date()).replace(/-/g, '');
+    link.href = URL.createObjectURL(blob);
+    link.download = `kitchen_note_backup_${stamp}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  // バックアップJSONからデータと画像を復元する
+  function import_backup(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!data || !data.state || !Array.isArray(data.state.dishes) || !Array.isArray(data.state.plan)) {
+          alert('バックアップファイルの形式が正しくありません。');
+          return;
+        }
+        const ok = confirm(`料理 ${data.state.dishes.length}件・履歴 ${(data.state.history || []).length}週分のバックアップを復元します。今のデータは上書きされます。よろしいですか？`);
+        if (!ok) return;
+        state = data.state;
+        Object.entries(data.images || {}).forEach(([id, url]) => set_image(id, url));
+        save_state();
+        render();
+        alert('バックアップを復元しました。');
+      } catch (e) {
+        alert('バックアップファイルを読み込めませんでした。');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function render_history() {
+    const body = state.history.length === 0
+      ? '<p class="hint">「新しい週を始める」を押すと、その週の日付と料理名がここに残ります。</p>'
+      : '<div class="hist_grid">' + state.history.map((week, index) => {
+        const rows = week.days
+          .map(x => {
+            const carried = (x.carried || []).map(n => render_history_dish(n, x.urls)).join('');
+            const dishes = x.names.map(n => render_history_dish(n, x.urls)).join('');
+            const prefix = carried ? `<span class="today_tag">昨日から：</span>${carried}` : '';
+            return `<div class="hist_row"><b>${esc(x.label)}</b>${prefix}${dishes}</div>`;
+          })
+          .join('');
+        const del = `<button class="small" data-act="edit_history" data-i="${index}">日付を直す</button>`
+          + `<button class="small" data-act="del_history" data-i="${index}">削除</button>`;
+        return `<section class="card hist"><h2>${esc(week.title)}${del}</h2>${rows}</section>`;
+      }).join('') + '</div>';
+    return body + render_backup_card();
+  }
+
+  // 今週の日付と料理名・レシピURLを履歴に残す（料理を消しても名前とURLは残る）
+  function archive_week() {
+    const days = state.plan
+      .map((plan, d) => {
+        const own = plan.dishes.map(find_dish).filter(Boolean);
+        const inn = carried_in(d);
+        const urls = {};
+        [...own, ...inn].forEach(x => { if (x.url) urls[x.name] = x.url; });
+        return {
+          label: `${day_date(d)}（${DAY_NAMES[d]}）`,
+          names: own.map(x => x.name),
+          carried: inn.map(x => x.name),
+          urls
+        };
+      })
+      .filter(x => x.names.length > 0 || x.carried.length > 0);
+    if (days.length === 0) return;
+    state.history.unshift({ title: `${day_date(0)}からの週`, days });
+  }
+
+  // ===== 画面の描画 =====
+  function render() {
+    // 描き直しても置き場とフォームのスクロール位置を保つ（パソコンでは左の列がスクロールする）
+    const keep = ['tray', 'plan_side', 'dish_form'].map(id => {
+      const el = document.getElementById(id);
+      return [id, el ? el.scrollTop : 0];
+    });
+    const tabs = [['plan', '献立'], ['dishes', '料理'], ['shopping', '買い物'], ['history', '履歴']];
+    document.getElementById('nav').innerHTML = tabs
+      .map(([id, label]) => `<button class="${id === current_tab ? 'on' : ''}" data-act="tab" data-tab="${id}">${label}</button>`)
+      .join('');
+    const views = { plan: render_plan, dishes: render_dishes, shopping: render_shopping, history: render_history };
+    document.getElementById('content').innerHTML = views[current_tab]();
+    keep.forEach(([id, top]) => {
+      const el = document.getElementById(id);
+      if (el) el.scrollTop = top;
+    });
+  }
+
+  // ===== 操作 =====
+  function save_dish() {
+    const name = document.getElementById('f_name').value.trim();
+    if (!name) { alert('料理名を入力してください'); return; }
+    const data = {
+      kind: document.getElementById('f_kind').value,
+      role: document.getElementById('f_role').value,
+      flavor: document.getElementById('f_flavor').value,
+      green: document.getElementById('f_green').value,
+      candidate: document.getElementById('f_candidate').checked,
+      name,
+      url: document.getElementById('f_url').value.trim(),
+      ingredients: document.getElementById('f_ing').value
+    };
+    let id = editing_id;
+    const dish = find_dish(id);
+    if (dish) {
+      Object.assign(dish, data);
+    } else {
+      id = 'd' + Date.now();
+      state.dishes.push({ id, candidate: false, ...data }); // 新しい料理は「献立に出す」を空にする
+    }
+    apply_pending_image(id);
+    editing_id = null;
+  }
+
+  function delete_dish(id) {
+    const dish = find_dish(id);
+    if (!dish || !confirm(`「${dish.name}」を削除しますか？`)) return;
+    state.dishes = state.dishes.filter(x => x.id !== id);
+    remove_image(id);
+    state.plan.forEach(plan => {
+      plan.dishes = plan.dishes.map(x => (x === id ? null : x));
+      plan.carry = plan.carry.filter(i => plan.dishes[i] !== null);
+    });
+  }
+
+  function toggle_carry(d, i) {
+    const plan = state.plan[d];
+    if (i === soup_index(d)) return; // 汁物（大）は翌日に回さない
+    if (plan.carry.includes(i)) plan.carry = plan.carry.filter(x => x !== i);
+    else if (plan.dishes[i]) plan.carry = [...plan.carry, i]; // 主菜・副菜の両方を回せる
+  }
+
+  function reset_week() {
+    if (!confirm('今週の日付と料理名を「履歴」に残して、献立・買い物チェック・手入力の買い物を空にします。料理の登録は残ります。よろしいですか？')) return;
+    archive_week();
+    shift_start_week();
+    state.plan = new_plan();
+    state.checked = {};
+    state.extra = [];
+  }
+
+  // 履歴の1週間分の日付を直す（土曜日の日付を入れ直すと、各日の日付も計算し直す）
+  function edit_history_date(index) {
+    const week = state.history[index];
+    if (!week) return;
+    const input = prompt('この週の土曜日の日付を入れてください（例：10/31）', week.title.replace('からの週', ''));
+    const m = input && input.trim().match(/^(\d{1,2})\/(\d{1,2})$/);
+    if (!m) return;
+    const base = new Date(parse_date(state.start_date).getFullYear(), +m[1] - 1, +m[2]);
+    week.title = `${+m[1]}/${+m[2]}からの週`;
+    week.days.forEach(day => {
+      const idx = DAY_NAMES.indexOf(day.label.slice(-2, -1)); // 「11/7（土）」の曜日の字
+      if (idx < 0) return;
+      const t = new Date(base);
+      t.setDate(t.getDate() + idx);
+      day.label = `${t.getMonth() + 1}/${t.getDate()}（${DAY_NAMES[idx]}）`;
+    });
+  }
+
+  // 履歴の1週間分を削除する
+  function delete_history(index) {
+    const week = state.history[index];
+    if (!week || !confirm(`履歴「${week.title}」を削除しますか？`)) return;
+    state.history.splice(index, 1);
+  }
+
+  // 今週の献立を空にする（履歴には残さない）
+  function clear_plan() {
+    if (!confirm('今週の献立をすべて空にします。履歴には残りません。よろしいですか？')) return;
+    state.plan = new_plan();
+  }
+
+  // 手入力の買い物を空にする
+  function clear_extra() {
+    if (!confirm('手入力の買い物をすべて消します。よろしいですか？')) return;
+    state.extra = [];
+  }
+
+  // 全部の料理の「献立に出す」を外す（一覧だけ描き直す）
+  function clear_candidates() {
+    state.dishes.forEach(dish => { dish.candidate = false; });
+    save_state();
+    set_dish_filter(dish_filter);
+  }
+
+  // いちばん上へ移動する。描き直しや画像の読み込みで位置がずれても戻らないよう、少し後にもう一度行う
+  function scroll_to_top() {
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => window.scrollTo(0, 0));
+    setTimeout(() => window.scrollTo(0, 0), 150);
+  }
+
+  // 「編集」を押したあと、編集フォームの先頭を見せる
+  function show_edit_form() {
+    // パソコンではフォームが左に残るので、右の一覧は動かさず、フォームの中だけ先頭に戻す
+    if (window.matchMedia('(min-width: 1000px)').matches) document.getElementById('dish_form').scrollTop = 0;
+    else scroll_to_top(); // スマホはフォームが上にあるので、上へ移動する
+  }
+
+  // 手入力の買い物を追加する
+  function add_extra() {
+    const name = document.getElementById('f_extra').value.trim();
+    if (name) state.extra.push(name);
+  }
+
+  // 「献立に出す」のチェックを切り替える（カードの見た目だけ変えて、描き直さない）
+  function toggle_candidate(el) {
+    const dish = find_dish(el.dataset.id);
+    if (dish) dish.candidate = el.checked;
+    const form_check = document.getElementById('f_candidate'); // 編集中の同じ料理なら、フォームのチェックもそろえる
+    if (form_check && dish && editing_id === dish.id) form_check.checked = el.checked;
+    el.closest('.dish_card').classList.toggle('on', el.checked);
+    save_state();
+  }
+
+  // クリック時に独自で更新を完結する操作（画面全体の再描画をしない）
+  const CLICK_DIRECT = {
+    export_phone: () => export_phone_page(),
+    export_backup: () => export_backup(),
+    clear_candidates: () => clear_candidates(),
+    import_recipe: () => import_recipe(),
+    filter: ds => set_dish_filter(ds.role),
+    plan_filter: ds => { plan_filter = ds.role; render(); },
+    img_clear: () => { pending_image = ''; document.getElementById('f_preview').innerHTML = ''; },
+    open_sync: () => { sync_modal_open = true; sync_msg = ''; render_sync_modal(); },
+    close_sync: () => { sync_modal_open = false; render_sync_modal(); },
+    cloud_login: () => cloud_auth('login'),
+    cloud_signup: () => cloud_auth('signup'),
+    cloud_logout: () => cloud_logout(),
+    cloud_pull: () => pull_cloud_state(false),
+    cloud_push: () => { if (confirm('この端末の料理・献立・写真でクラウドを上書きしますか？')) push_cloud_state(true); }
+  };
+
+  // クリック後に保存と画面再描画を行う操作
+  const CLICK_AND_RENDER = {
+    tab: ds => { current_tab = ds.tab; },
+    save_dish: () => save_dish(),
+    edit: ds => { editing_id = ds.id; },
+    cancel_edit: () => { editing_id = null; },
+    delete: ds => delete_dish(ds.id),
+    carry: ds => toggle_carry(+ds.d, +ds.i),
+    remove_slot: ds => remove_from_slot(+ds.d, +ds.i),
+    suggest: () => suggest_plan(),
+    reset_week: () => reset_week(),
+    edit_history: ds => edit_history_date(+ds.i),
+    del_history: ds => delete_history(+ds.i),
+    clear_plan: () => clear_plan(),
+    clear_extra: () => clear_extra(),
+    add_extra: () => add_extra(),
+    del_extra: ds => { state.extra = state.extra.filter(x => x !== ds.name); }
+  };
+
+  // ボタンの操作
+  document.addEventListener('click', e => {
+    if (e.target.dataset && e.target.dataset.act === 'close_sync_bg') { sync_modal_open = false; render_sync_modal(); return; }
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const ds = el.dataset;
+    if (CLICK_DIRECT[ds.act]) { CLICK_DIRECT[ds.act](ds); return; }
+    if (!CLICK_AND_RENDER[ds.act]) return; // change 側で扱う操作は無視する
+    if (['tab', 'edit', 'cancel_edit', 'delete'].includes(ds.act)) pending_image = null;
+    CLICK_AND_RENDER[ds.act](ds);
+    save_state();
+    render();
+    if (ds.act === 'add_extra') document.getElementById('f_extra').focus(); // 続けて入力できるように
+    if (ds.act === 'edit') show_edit_form();
+  });
+
+  // 手入力欄は Enter キーでも追加できる
+  document.addEventListener('keydown', e => {
+    if (e.target.id !== 'f_extra' || e.key !== 'Enter') return;
+    add_extra();
+    save_state();
+    render();
+    document.getElementById('f_extra').focus();
+  });
+
+  // 選択・チェックの操作
+  document.addEventListener('change', e => {
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const { act, name, key } = el.dataset;
+    if (act === 'img_pick') { pick_image(el.files[0]); return; }
+    if (act === 'import_backup') { import_backup(el.files[0]); el.value = ''; return; }
+    if (act === 'candidate') { toggle_candidate(el); return; }
+    if (act === 'cat') {
+      state.categories[category_key(name)] = el.value;
+      save_state();
+      if (current_tab === 'shopping') render(); // 買い物タブは色と列が変わるので描き直す
+      return;
+    }
+    if (act === 'buy') { toggle_buy(name, el.checked); save_state(); return; }
+    if (act === 'check') state.checked[key] = el.checked;
+    else if (act === 'start') { if (!el.value) return; state.start_date = el.value; }
+    else return;
+    save_state();
+    render();
+  });
+
+  // 材料の入力に合わせて「買う」チェック欄を更新する
+  document.addEventListener('input', e => {
+    if (e.target.id === 'dish_search') { // 検索：入力欄は残して、一覧だけ描き直す
+      dish_search = e.target.value;
+      document.getElementById('dish_list').innerHTML = render_dish_list();
+      return;
+    }
+    if (e.target.id !== 'f_ing') return;
+    document.getElementById('f_buy').innerHTML = render_buy_list(e.target.value);
+  });
+
+  // ドラッグ開始：料理置き場のカード、または枠の料理
+  document.addEventListener('dragstart', e => {
+    const el = e.target.closest && e.target.closest('[data-drag]');
+    if (!el) return;
+    if (el.dataset.drag === 'slot') {
+      const d = +el.dataset.d, i = +el.dataset.i;
+      drag_src = { id: state.plan[d].dishes[i], d, i };
+    } else {
+      drag_src = { id: el.dataset.id };
+    }
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', drag_src.id); // Firefoxはこれが無いとドラッグできない
+    el.classList.add('dragging');
+  });
+
+  // ドロップできる場所の上に来たとき（枠、または置き場。置き場へ戻せるのは枠の料理だけ）
+  document.addEventListener('dragover', e => {
+    const zone = drag_src && e.target.closest && e.target.closest('[data-drop]');
+    if (!zone) return;
+    if (zone.dataset.drop === 'tray' && drag_src.d === undefined) return;
+    e.preventDefault();
+    zone.classList.add('over');
+  });
+
+  document.addEventListener('dragleave', e => {
+    const zone = e.target.closest && e.target.closest('[data-drop]');
+    if (zone && !zone.contains(e.relatedTarget)) zone.classList.remove('over');
+  });
+
+  document.addEventListener('drop', e => {
+    const zone = drag_src && e.target.closest && e.target.closest('[data-drop]');
+    if (!zone) return;
+    e.preventDefault();
+    if (zone.dataset.drop === 'slot') drop_on_slot(drag_src, +zone.dataset.d, +zone.dataset.i);
+    else if (drag_src.d !== undefined) remove_from_slot(drag_src.d, drag_src.i); // 置き場に戻す
+    drag_src = null;
+    save_state();
+    render();
+  });
+
+  document.addEventListener('dragend', () => {
+    drag_src = null;
+    document.querySelectorAll('.dragging, .over').forEach(el => el.classList.remove('dragging', 'over'));
+  });
+
+  // 画像を読み込んでから最初の描画をし、その後クラウド同期を開始する
+  load_images().catch(() => { /* 画像なしで続ける */ }).then(() => {
+    render();
+    if (document.readyState === 'complete') init_cloud();
+    else window.addEventListener('load', init_cloud, { once: true });
+  });
+</script>
+</body>
+</html>
