@@ -1585,16 +1585,37 @@
     return shuffle(state.dishes.filter(x => x.role === role && !placed.has(x.id) && !recent.has(x.name)));
   }
 
-  // 主菜と副菜の組み合わせの点数：緑黄色野菜があれば +20、味が違えば +10（満点は30）
+  // 主菜の肉の種類（豚・鶏が2日続けて出ないように判定する）
+  const MEAT_WORDS = [
+    ['pork', ['豚', 'ぶた', 'ポーク', 'とんかつ', 'トンカツ', 'とんてき', 'トンテキ', '生姜焼き', 'しょうが焼き', '角煮', '酢豚', '回鍋肉', 'ホイコーロー', 'スペアリブ', 'チャーシュー', '焼豚']],
+    ['chicken', ['鶏', 'とり', 'チキン', '手羽', 'ささみ', 'ササミ', 'むね肉', 'もも肉', '唐揚げ', 'から揚げ', 'からあげ', '油淋鶏', 'ユーリンチー', '親子丼', 'タンドリー', '棒々鶏', 'バンバンジー', 'つくね']]
+  ];
+
+  // 主菜が豚か鶏かを判定する（料理名を先に見て、無ければ調味料を除いた材料を見る）
+  function main_meat_of(dish) {
+    if (!dish) return '';
+    const ing = (dish.ingredients || '').replace(/鶏がら|鶏ガラ|チキンコンソメ|チキンブイヨン/g, '');
+    for (const text of [dish.name, ing]) {
+      const hit = MEAT_WORDS.find(([, words]) => has_word(text, words));
+      if (hit) return hit[0];
+    }
+    return '';
+  }
+
+  // 主菜と副菜の組み合わせの点数：緑黄色野菜 +20、豚/鶏の連続回避 +15、味違い +10（満点45）
   // 緑黄色野菜の料理を1日に2品使うと -1（後の日に残すため）
-  const BEST_SCORE = 30;
+  const BEST_SCORE = 45;
   function pair_score(main, side, d) {
     const is_green = x => green_veg_of(x).length > 0;
     const with_veg = [main, side, ...carried_in(d)].some(is_green);
     const f = flavor_of(main);
     const diff = !f || f !== flavor_of(side);
+    const meat = main_meat_of(main);
+    const prev_meat = d >= 2 ? main_meat_of(find_dish(state.plan[d - 1].dishes[0])) : '';
+    const next_meat = d < 6 ? main_meat_of(find_dish(state.plan[d + 1].dishes[0])) : '';
+    const meat_ok = !meat || (meat !== prev_meat && meat !== next_meat);
     const waste = is_green(main) && is_green(side) ? 1 : 0;
-    return (with_veg ? 20 : 0) + (diff ? 10 : 0) - waste;
+    return (with_veg ? 20 : 0) + (meat_ok ? 15 : 0) + (diff ? 10 : 0) - waste;
   }
 
   // 1日分の主菜・副菜の空いた枠を、いちばん点数の高い組み合わせで埋める
@@ -1621,7 +1642,7 @@
     });
   }
 
-  // 献立の気になる点の数（緑黄色野菜が無い日は2、主菜と副菜が同じ味の日は1、空いた枠は3）
+  // 献立の気になる点の数（緑黄色野菜が無い日は2、主菜の豚/鶏連続は2、同じ味は1、空いた枠は3）
   function plan_problems() {
     return state.plan.reduce((n, plan, d) => {
       n += plan.dishes.filter(id => !id).length * 3;
@@ -1630,6 +1651,8 @@
       const side = find_dish(plan.dishes[1]);
       if (![main, side, ...carried_in(d)].some(x => green_veg_of(x).length > 0)) n += 2;
       if (flavor_of(main) && flavor_of(main) === flavor_of(side)) n += 1;
+      const meat = main_meat_of(main);
+      if (d >= 2 && meat && meat === main_meat_of(find_dish(state.plan[d - 1].dishes[0]))) n += 2;
       return n;
     }, 0);
   }
